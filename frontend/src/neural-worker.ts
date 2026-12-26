@@ -2,7 +2,38 @@
 const RUNTIME='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/transformers.min.js'
 const WHISPER_RUNTIME='/vendor/whisper-wasm/index.es.js'
 const WHISPER_MODEL='https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base-q5_1.bin'
-const HINDI_MODEL='https://huggingface.co/khidrew/whisper-base-hindi-ggml/resolve/3f9a634b0f5ff626620c48034f9201084660d440/ggml-base-hi.bin'
+const HINDI_FULL_MODEL='https://huggingface.co/khidrew/whisper-base-hindi-ggml/resolve/3f9a634b0f5ff626620c48034f9201084660d440/ggml-base-hi.bin'
+// Quantized form of the same Collabora Hindi base (CC BY 4.0).
+const HINDI_FAST_MODEL='https://huggingface.co/winshades/whisper-base-hindi-ggml/resolve/fa99016baaa7d1f2ad01885d98d693c49dea4b69/ggml-whisper-base-hindi-q8_0.bin'
+const HINDI_FAST_BYTES=81768602
+const HINDI_FAST_SHA='9b33b6720f0a5ee7e979ecc63765e995ef932d9c24d259639aca32b7f005d955'
+async function loadHindi(manager:any,send:(stage:string)=>void){
+ const cached=await manager.getCachedModelByUrl(HINDI_FAST_MODEL)
+ if(cached?.length===HINDI_FAST_BYTES){send('Using cached compact Hindi recognizer');return cached}
+ // Preserve existing full model downloads rather than forcing a fresh download.
+ const full=await manager.getCachedModelByUrl(HINDI_FULL_MODEL)
+ if(full?.length>100000000){send('Using previously cached Hindi recognizer');return full}
+ send('Downloading compact speech recognizer (78 MiB, first use)')
+ const response=await fetch(HINDI_FAST_MODEL)
+ if(!response.ok||!response.body)throw Error('Recognizer download failed: '+response.status)
+ const reader=response.body.getReader(),model=new Uint8Array(HINDI_FAST_BYTES)
+ let offset=0,last=0
+ try{
+  for(;;){
+   const {done,value}=await reader.read()
+   if(done)break
+   if(value){if(offset+value.length>model.length)throw Error('Unexpected recognizer size');model.set(value,offset);offset+=value.length}
+   const now=Date.now()
+   if(now-last>=300){send('Downloading compact speech recognizer '+Math.floor(100*offset/model.length)+'% ('+(offset/1048576).toFixed(1)+' / 78 MiB)');last=now}
+  }
+ }finally{reader.releaseLock()}
+ if(offset!==model.length)throw Error('Recognizer download incomplete; retry on a stable connection')
+ send('Verifying compact speech recognizer')
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',model)),b=>b.toString(16).padStart(2,'0')).join('')
+ if(hash!==HINDI_FAST_SHA)throw Error('Recognizer integrity check failed')
+ await manager.saveModelToCacheByUrl(HINDI_FAST_MODEL,model)
+ return model
+}
 const models={
  hi:['Xenova/mms-tts-hin','3fc18cc9d5ce10023fb0d22e8339e318fdcae9d9'],
  en:['Xenova/mms-tts-eng','3f8955a2adbd6487ce57420620d4916de22b9dac']
@@ -18,7 +49,7 @@ scope.onmessage=async({data}:MessageEvent)=>{
    const service=new WhisperWasmService({logLevel:0})
    if(!await service.checkWasmSupport())throw Error('Browser WebAssembly not supported')
    const manager=new ModelManager({logLevel:0})
-   const model=await manager.loadModelByUrl(data.language==='hi'?HINDI_MODEL:WHISPER_MODEL,(p:number)=>send('Downloading speech recognizer '+Math.round(p)+'%'))
+   const model=data.language==='hi'?await loadHindi(manager,send):await manager.loadModelByUrl(WHISPER_MODEL,(p:number)=>send('Downloading speech recognizer '+Math.round(p)+'%'))
    send('Initializing Whisper base')
    await service.initModel(model)
    send('Recognizing '+(data.language==='en'?'English':'Hindi')+' speech')

@@ -22,3 +22,6 @@ Collect consented recordings using the Dataset Studio, export privately, import 
 ## Remaining research evaluation
 
 Report real whisper test data provenance, speaker-disjoint train/validation/test splits, CER/WER, mel distortion, speaker embedding cosine, latency and memory; compare against whispered input, gain, DSP and ASR/TTS regeneration. Only measure MOS with real consented listening studies; don't invent empirical results. A single synthetic spoken-sentence test cannot establish whisper conversion quality.
+
+## Compact recognizer update
+Hindi Q8_0 browser recognizer downloads 78 MiB instead of approximately 141 MiB; verified SHA-256 before caching. Prior downloaded full Hindi models remain supported. Compiled browser smoke test using synthesized Hindi speech transcribed the expected phrase correctly and produced a 2.40-second 16 kHz WAV; first full conversion including model download took 88.885 seconds on the test connection. Repeat conversion with cached weights took 20.707 seconds and produced a valid 2.27-second WAV with the same transcript. These are single synthetic clean-speech tests, not a universal speed or whisper-quality guarantee.
