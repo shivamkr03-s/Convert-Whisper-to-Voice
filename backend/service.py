@@ -20,6 +20,7 @@ lock = Lock()
 MODELS = Path(os.getenv('SWAR_MODELS',store.ROOT/'models'))
 RESULTS = store.ROOT/'results'
 DIRECT = ('baseline','conformer','proposed')
+EXPERIMENTAL = tuple(m+'_exp' for m in DIRECT)
 
 
 @lru_cache(maxsize=12)
@@ -37,6 +38,24 @@ def validated_checkpoint(mode):
         metrics=json.loads(report.read_text(encoding='utf-8'))
         stat=checkpoint.stat()
         return (metrics.get('Evaluation')=='held-out-speakers'
+                and metrics.get('Data domain','real-consented-pair')=='real-consented-pair'
+                and metrics.get('Utterances',0)>0 and metrics.get('Speakers',0)>0
+                and all(isinstance(metrics.get(k),(int,float)) and math.isfinite(metrics[k]) for k in ('WER','CER','Speaker cosine'))
+                and metrics.get('Checkpoint SHA256')==checkpoint_digest(str(checkpoint),stat.st_mtime_ns,stat.st_size))
+    except (OSError,ValueError,TypeError):
+        return False
+
+
+def validated_synthetic_checkpoint(mode):
+    folder=RESULTS/(mode+'-synthetic')
+    checkpoint=folder/'best.pt'
+    report=folder/'metrics.json'
+    if not checkpoint.is_file() or not report.is_file():return False
+    try:
+        metrics=json.loads(report.read_text(encoding='utf-8'))
+        stat=checkpoint.stat()
+        return (metrics.get('Evaluation')=='synthetic-held-out-speakers'
+                and metrics.get('Data domain')=='synthetic-pseudowhisper'
                 and metrics.get('Utterances',0)>0 and metrics.get('Speakers',0)>0
                 and all(isinstance(metrics.get(k),(int,float)) and math.isfinite(metrics[k]) for k in ('WER','CER','Speaker cosine'))
                 and metrics.get('Checkpoint SHA256')==checkpoint_digest(str(checkpoint),stat.st_mtime_ns,stat.st_size))
@@ -53,6 +72,8 @@ def available():
             'asr':bool(util.find_spec('faster_whisper') and has('asr')),
             'regen':bool(neural and util.find_spec('faster_whisper') and has('asr','tts')),
             **{m:neural and validated_checkpoint(m) and has('hifigan')
+               and (m!='proposed' or has('wavlm','ecapa')) for m in DIRECT},
+            **{m+'_exp':neural and not (RESULTS/'training-active.lock').exists() and validated_synthetic_checkpoint(m) and has('hifigan')
                and (m!='proposed' or has('wavlm','ecapa')) for m in DIRECT}}
 
 
@@ -130,8 +151,11 @@ def dispatch(verb,path,q,d):
         if path.startswith('model/'):
             if path not in ('model/metrics','model/training-history'):
                 raise KeyError()
-            return {m:json.loads(f.read_text()) for m in (*DIRECT,'regen','dsp','gain','whisper')
+            result={m:json.loads(f.read_text()) for m in (*DIRECT,'regen','dsp','gain','whisper')
                     if (f:=RESULTS/m/(path.split('/')[1]+'.json')).is_file()}
+            result.update({m+'_exp':json.loads(f.read_text()) for m in DIRECT
+                          if (f:=RESULTS/(m+'-synthetic')/(path.split('/')[1]+'.json')).is_file()})
+            return result
         if path.startswith('jobs/'):
             with lock:
                 return jobs[path.split('/')[1]].copy()
@@ -164,7 +188,7 @@ def dispatch(verb,path,q,d):
             raw=unpack(d.get('audio'))
             if path=='audio/convert':
                 method=d.get('method')
-                if method not in (*DIRECT,'regen','dsp') or not available()[method]:
+                if method not in (*DIRECT,*EXPERIMENTAL,'regen','dsp') or not available()[method]:
                     raise ValueError('Model unavailable. Install its weights first.')
                 with lock:
                     if len(jobs)>=32 or sum('expires' not in v for v in jobs.values())>=4:

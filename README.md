@@ -1,7 +1,9 @@
 # SwarAI
 ## Hindi Whisper-to-Normal Speech Conversion Using Deep Learning
 
-From Whispers to Words · B.Tech research prototype
+From Whispers to Words · academic research prototype
+
+**Synthetic research pilot:** see [protocol and limitations](docs/SyntheticPilot.md). For a separately supplied evaluated pilot bundle, open `PILOT_START_HERE.md`. Synthetic methods are local-only and must not be presented as real-whisper validated models.
 
 **Start here.** Extract the ZIP to a short path such as C:\SwarAI. The folder includes 500 Hindi prompts, a synthetic test signal and no voice recordings or trained conversion weights. No account is required.
 

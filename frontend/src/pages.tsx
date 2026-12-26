@@ -4,6 +4,8 @@ import {Database,Download,Trash2,ArrowRight,Check,Mic,BookOpen} from 'lucide-rea
 import {Plot} from '@plots'
 import {api,Input,Player,type Clip,type T} from './audio'
 export const names:Record<string,string>={dsp:'Harmonic synthesis · DSP',regen:'Hindi / English ASR + TTS',baseline:'CNN + BiLSTM',conformer:'Conformer',proposed:'WavLM + ECAPA + Conformer'}
+export const experimentalNames:Record<string,string>={baseline_exp:'CNN + BiLSTM (synthetic pilot)',conformer_exp:'Conformer (synthetic pilot)',proposed_exp:'WavLM + ECAPA + Conformer (synthetic pilot)'}
+const localNames={...names,...experimentalNames}
 export function Recorder({t}:{t:T}){
  const [id,speaker]=useState(localStorage.speaker||''),[index,next]=useState(0),[s,sentence]=useState<any>(),[a,normal]=useState<Clip>(),[b,whisper]=useState<Clip>()
  const [stats,set]=useState<any>(),[ok,agree]=useState(false),[cond,condition]=useState('quiet'),[msg,info]=useState(''),[busy,wait]=useState(false)
@@ -88,26 +90,28 @@ export function History({t,open}:{t:T,open:(a:Clip,b:Clip,r:any)=>void}){
  }
  return <><h1>{t('Conversion history','पुराने रूपांतरण')}</h1><div className="row wrap">
  <input placeholder={t('Search transcripts','लिखित शब्द खोजें')} value={q} onChange={e=>search(e.target.value)}/>
- <select value={method} onChange={e=>filter(e.target.value)}><option value="">{t('All methods','सभी तरीके')}</option>{Object.entries(names).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select>
+ <select value={method} onChange={e=>filter(e.target.value)}><option value="">{t('All methods','सभी तरीके')}</option>{Object.entries(localNames).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select>
  <button className="link" disabled={!rows.length} onClick={()=>remove(rows)}>{t('Clear all','सभी हटाएँ')}</button></div>
  {!rows.length&&<p>{t('No saved conversions. Enable history before converting to keep a copy.','अभी कोई रूपांतरण नहीं है। कॉपी रखने के लिए इतिहास चालू करें।')}</p>}
- {rows.filter(r=>(!method||method===r.method)&&r.transcript.includes(q)).map(r=><section key={r.id}><div className="row wrap"><b>{names[r.method]}</b><small>{new Date(r.created*1000).toLocaleString()} · {r.seconds} s</small>
+ {rows.filter(r=>(!method||method===r.method)&&r.transcript.includes(q)).map(r=><section key={r.id}><div className="row wrap"><b>{localNames[r.method]}</b><small>{new Date(r.created*1000).toLocaleString()} · {r.seconds} s</small>
  <button className="link" onClick={()=>load(r)}>{t('Compare','तुलना')}<ArrowRight/></button><button title="Delete" onClick={()=>remove([r])}><Trash2/></button></div>{r.transcript}</section>)}{err}</>
 }
 export function Models({t,status}:{t:T,status:any}){
  const [data,set]=useState<any[]>([])
  useEffect(()=>{Promise.all(['model/training-history','model/metrics','dataset/statistics'].map(p=>api(p))).then(set).catch(()=>set([]))},[])
  return <><h1>{t('Model performance','मॉडल प्रदर्शन')}</h1><p>{status?.device} · {data[2]?.pairs??0} {t('recorded pairs','जोड़ियाँ')}</p>
- {Object.entries(names).map(([m,n])=><section key={m}><div className="row wrap"><h2>{n}</h2><span>{status?.models[m]?t('Installed','उपलब्ध'):t('Weights required','वेट आवश्यक')}</span></div>
+ {Object.entries(localNames).map(([m,n])=><section key={m}><div className="row wrap"><h2>{n}</h2><span>{status?.models[m]?(m.endsWith('_exp')?'Local pilot · not real-whisper validated':t('Installed','उपलब्ध')):t('Weights required','वेट आवश्यक')}</span></div>
  {data[0]?.[m]&&['train','validation','lr','pitch','mel'].map(k=><div key={k}><p>{k}</p><Plot data={data[0][m].map((e:any)=>e[k])}/></div>)}
- {data[1]?.[m]?Object.entries(data[1][m]).map(([k,v])=><div className="row" key={k}><span>{k}</span><b>{String(v??'Not evaluated')}</b></div>):<small>{t('Not evaluated','मूल्यांकन बाकी है')}</small>}</section>)}</>
+ {data[1]?.[m]?Object.entries(data[1][m]).filter(([k,v])=>k!=='Evaluation identity'&&(typeof v!=='object'||v===null)).map(([k,v])=><div className="row wrap" key={k}><span>{k}</span><b style={{overflowWrap:'anywhere'}}>{typeof v==='number'?(['WER','CER'].includes(k)?`${(v*100).toFixed(2)}%`:v.toFixed(Number.isInteger(v)?0:3)):String(v??'Not evaluated')}</b></div>):<small>{t('Not evaluated','मूल्यांकन बाकी है')}</small>}</section>)}</>
 }
 export function About({t}:{t:T}){
  return <><h1>{t('Research at SwarAI','SwarAI शोध')}</h1><section><h2><BookOpen/>From Whispers to Words</h2>
  <p>{t('How much of a Hindi speaker’s pronunciation and identity can we retain when vocal fold vibration is missing? Our study compares supervised acoustic reconstruction with text regeneration.','फुसफुसाहट में स्वर तंत्रियों का कंपन नहीं होता। हमारा लक्ष्य हिंदी उच्चारण और वक्ता की पहचान को यथासंभव बनाए रखना है।')}</p>
  <h2>{t('Direct conversion','सीधा रूपांतरण')}</h2>
- <p>16 kHz → log-Mel / WavLM → CNN-BiLSTM / Conformer → F0 + voicing → Mel → HiFi-GAN</p>
+ <p>16 kHz → log-Mel / WavLM + optional ECAPA → CNN-BiLSTM / Conformer → predicted Mel → HiFi-GAN. Auxiliary F0 and voicing predictions contribute to the training objective; the vocoder consumes Mel.</p>
  <p>{t('Record consenting speakers in both modes, align frames and test with unseen speakers. Exact pitch, identity and emotion cannot be guaranteed.','दोनों तरह की रिकॉर्डिंग को मिलाकर प्रशिक्षण दें। नए वक्ताओं पर जाँच करें। सही पिच और पहचान की गारंटी नहीं है।')}</p>
+ <p><strong>Evaluation note:</strong> WER and CER are error rates (lower is better); insertions can make them exceed 100%. A successful audio conversion or decreasing training loss does not prove intelligibility or speaker identity.</p>
+ <p><strong>Training domain:</strong> licensed normal Hindi speech may be transformed into explicitly synthetic whisper inputs for pretraining. Synthetic checkpoints are separate local research pilots, not verified converters of real human whispers. Real held-out recordings are required for validated direct conversion. The hosted browser has no remote PyTorch GPU backend.</p>
  <h2>{t('Regeneration','पुनर्निर्माण')}</h2>
  <p>Faster-Whisper → हिंदी → MMS-TTS · CC BY-NC 4.0</p>
  <p>{t('This mode uses a synthetic voice. Transcription errors may change the words. The separate DSP experiment uses a pulse train and can sound robotic.','इस विकल्प में कृत्रिम आवाज़ है। पहचान में त्रुटि से शब्द बदल सकते हैं। DSP की आवाज़ रोबोट जैसी हो सकती है।')}</p>

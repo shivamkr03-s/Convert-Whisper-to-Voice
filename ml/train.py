@@ -4,6 +4,7 @@ import random
 import hashlib
 from functools import partial
 from pathlib import Path
+from filelock import FileLock
 import numpy as np
 import torch
 from torch.utils.data import DataLoader
@@ -53,7 +54,9 @@ def main():
     parser.add_argument('--config',type=Path,default=ROOT/'ml/config.json')
     parser.add_argument('--resume',action='store_true')
     parser.add_argument('--epochs',type=int)
-    parser.add_argument('--pilot',action='store_true',help='Training-only smoke run. Never install pilot weights.')
+    group=parser.add_mutually_exclusive_group()
+    group.add_argument('--pilot',action='store_true',help='Training-only smoke run. Never install pilot weights.')
+    group.add_argument('--synthetic',action='store_true',help='Pseudo-whisper pretraining; separate weights.')
     args=parser.parse_args()
     c=json.loads(args.config.read_text(encoding='utf-8-sig'))
     if args.epochs:
@@ -63,15 +66,24 @@ def main():
     random.seed(c['seed'])
     torch.manual_seed(c['seed'])
     np.random.seed(c['seed'])
-    rows=read_rows(args.data)
+    rows=read_rows(args.data,synthetic=args.synthetic)
     signature=hashlib.sha256((args.data/'metadata.csv').read_bytes()).hexdigest()
     train,val,test=[Pairs(rows,k,args.mode,c,args.data/'features') for k in ('train','validation','test')]
     if not train or (not args.pilot and (not val or not test)):
         raise ValueError('Export at least 3 speakers or use --pilot for a training-only check.')
-    folder=ROOT/'results'/(args.mode+('-pilot' if args.pilot else ''))
+    folder=ROOT/'results'/(args.mode+('-synthetic' if args.synthetic else '-pilot' if args.pilot else ''))
     folder.mkdir(exist_ok=True,parents=True)
+    # A resumed synthetic run must never race the same mode or erase a valid run.
+    if args.synthetic:
+        with FileLock(str(folder/'run.lock')):
+            args.resume=args.resume or (folder/'last.pt').is_file()
+            return train_run(args,c,signature,train,val,test,folder)
+    return train_run(args,c,signature,train,val,test,folder)
+
+
+def train_run(args,c,signature,train,val,test,folder):
     WEIGHTS.mkdir(exist_ok=True,parents=True)
-    bestpath=folder/'best.pt' if args.pilot else WEIGHTS/(args.mode+'.pt')
+    bestpath=folder/'best.pt' if args.pilot or args.synthetic else WEIGHTS/(args.mode+'.pt')
     train_loader=DataLoader(train,batch_size=c['batch'],shuffle=True,collate_fn=partial(collate,limit=c['max_frames']))
     val_loader=DataLoader(val,batch_size=1,collate_fn=collate)
     model=Mapper(args.mode,c).to(DEVICE)
@@ -85,7 +97,7 @@ def main():
         state=torch.load(folder/'last.pt',weights_only=True,map_location='cpu')
         if not bestpath.exists():
             raise ValueError('Restore the previous best checkpoint before resuming')
-        if state['signature']!=signature or any(state['config'][k]!=v for k,v in c.items() if k!='epochs'):
+        if bool(state.get('synthetic',False))!=args.synthetic or state['signature']!=signature or any(state['config'][k]!=v for k,v in c.items() if k!='epochs'):
             raise ValueError('Configuration or dataset changed. Start a new run.')
         model.load_state_dict(state['model'])
         opt.load_state_dict(state['optimizer'])
@@ -108,7 +120,7 @@ def main():
             if value is not None:
                 log.add_scalar(name,value,ep)
         print(row,flush=True)
-        weights=dict(model=model.state_dict(),config=c,mode=args.mode,epoch=ep,signature=signature,pilot=args.pilot)
+        weights=dict(model=model.state_dict(),config=c,mode=args.mode,epoch=ep,signature=signature,pilot=args.pilot,synthetic=args.synthetic)
         if score<best:
             save(bestpath,weights)
             best,stale=score,0

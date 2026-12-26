@@ -4,12 +4,14 @@ import hashlib
 import json
 import time
 from pathlib import Path
+from filelock import FileLock
 import numpy as np
 import torch
 import librosa
 from ml.audio import SR, clean, decode, wav, harmonic
 from ml.features import ROOT,WEIGHTS,DEVICE,read_rows,align,speechbrain
-from ml.predict import predict,recognize
+from ml.predict import predict,recognize,synthesize_direct
+from ml.models import Mapper
 
 
 def measure(x,y):
@@ -42,26 +44,60 @@ def main():
     parser.add_argument('--data',type=Path,default=ROOT/'dataset')
     parser.add_argument('--speaker',action='store_true')
     parser.add_argument('--asr',action='store_true')
+    parser.add_argument('--synthetic',action='store_true')
     args=parser.parse_args()
     m=args.mode
-    rows=[r for r in read_rows(args.data) if r['split']=='test']
+    rows=[r for r in read_rows(args.data,synthetic=args.synthetic) if r['split']=='test']
     if not rows:
         raise ValueError('No held-out speakers')
     denoise=True
+    model=None
+    checkpoint=None
     if m in ('baseline','conformer','proposed'):
-        state=torch.load(WEIGHTS/(m+'.pt'),weights_only=True,map_location='cpu')
+        checkpoint=ROOT/'results'/(m+'-synthetic')/'best.pt' if args.synthetic else WEIGHTS/(m+'.pt')
+        state=torch.load(checkpoint,weights_only=True,map_location='cpu')
+        if bool(state.get('synthetic',False))!=args.synthetic or state.get('pilot',True):raise ValueError('Checkpoint provenance mismatch')
         if state['signature']!=hashlib.sha256((args.data/'metadata.csv').read_bytes()).hexdigest():
             raise ValueError('Use the exact export used for training')
-        denoise=state['config']['denoise']
+        c=state['config'];denoise=c['denoise']
+        if args.synthetic:
+            model=Mapper(m,c).to(DEVICE).eval();model.load_state_dict(state['model'])
         del state
-    folder=ROOT/'results'/m
+    folder=ROOT/'results'/(m+'-synthetic' if args.synthetic else m)
     folder.mkdir(parents=True,exist_ok=True)
+    if args.synthetic:
+        with FileLock(str(folder/'eval.lock')):
+            return score(args,m,rows,model,c if model is not None else None,checkpoint,folder,denoise)
+    return score(args,m,rows,model,None,checkpoint,folder,denoise)
+
+
+@torch.no_grad()
+def score(args,m,rows,model,c,checkpoint,folder,denoise):
     results=[]
     refs=[]
     transcripts=[]
+    # Keep private, atomic progress for synthetic pilot evaluation. Only reuse
+    # results from the identical dataset, checkpoint, metric options and code.
+    partial=folder/'evaluation-progress.json'
+    identity={'mode':m,'dataset':hashlib.sha256((args.data/'metadata.csv').read_bytes()).hexdigest(),
+              'checkpoint':hashlib.sha256(checkpoint.read_bytes()).hexdigest() if checkpoint else None,
+              'asr':args.asr,'speaker':args.speaker,'code':hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+    completed=folder/'metrics.json'
+    if args.synthetic and completed.is_file():
+        previous=json.loads(completed.read_text())
+        if previous.get('Evaluation identity')==identity and previous.get('Utterances')==len(rows):
+            print(f'Already evaluated {m}: {len(rows)} utterances',flush=True)
+            return
+    if args.synthetic and partial.is_file():
+        saved=json.loads(partial.read_text())
+        if saved.get('identity')==identity:
+            results=saved['results'];refs=saved['refs'];transcripts=saved['transcripts']
+            if len(results)>len(rows) or (args.asr and not len(results)==len(refs)==len(transcripts)):
+                raise ValueError('Invalid evaluation progress')
+            print(f'Resuming {m}: {len(results)}/{len(rows)}',flush=True)
     if DEVICE=='cuda':
         torch.cuda.reset_peak_memory_stats()
-    for r in rows:
+    for r in rows[len(results):]:
         x,ref=[decode(Path(r[k]).read_bytes()) for k in ('whisper','normal')]
         start=time.perf_counter()
         if m=='whisper':
@@ -71,7 +107,7 @@ def main():
         elif m=='dsp':
             y=harmonic(clean(x))
         else:
-            y,rate,_=predict(clean(x,denoise),m)
+            y,rate,_=synthesize_direct(clean(x,denoise),m,model,c) if model is not None else predict(clean(x,denoise),m)
             y=librosa.resample(y,orig_sr=rate,target_sr=SR)
         elapsed=time.perf_counter()-start
         metrics=measure(y,ref)
@@ -85,12 +121,19 @@ def main():
             except ValueError:
                 transcripts.append('')
         results.append(metrics)
+        if args.synthetic:
+            temp=partial.with_suffix('.tmp')
+            temp.write_text(json.dumps({'identity':identity,'results':results,'refs':refs,'transcripts':transcripts},ensure_ascii=False,allow_nan=False))
+            temp.replace(partial)
+        print(f'Evaluated {m}: {len(results)}/{len(rows)}',flush=True)
     summary={k:float(np.mean(v)) if (v:=[r[k] for r in results if r[k] is not None]) else None for k in results[0]}
     summary['Utterances']=len(results)
     summary['Speakers']=len(set(r['speaker'] for r in rows))
+    summary['Data domain']='synthetic-pseudowhisper' if args.synthetic else 'real-consented-pair'
+    if args.synthetic:summary['Evaluation identity']=identity
     if m in ('baseline','conformer','proposed'):
-        summary['Evaluation']='held-out-speakers'
-        with (WEIGHTS/(m+'.pt')).open('rb') as f:
+        summary['Evaluation']='synthetic-held-out-speakers' if args.synthetic else 'held-out-speakers'
+        with checkpoint.open('rb') as f:
             summary['Checkpoint SHA256']=hashlib.file_digest(f,'sha256').hexdigest()
         summary['Dataset SHA256']=hashlib.sha256((args.data/'metadata.csv').read_bytes()).hexdigest()
     if args.asr:
@@ -101,7 +144,11 @@ def main():
     for key in ('WER','CER','Speaker cosine','PESQ','STOI','MOS'):
         summary.setdefault(key,None)
     print(summary)
-    (folder/'metrics.json').write_text(json.dumps(summary,indent=2,allow_nan=False))
+    output=folder/'metrics.json'
+    temp=output.with_suffix('.tmp')
+    temp.write_text(json.dumps(summary,indent=2,allow_nan=False))
+    temp.replace(output)
+    if args.synthetic:partial.unlink(missing_ok=True)
 
 
 if __name__=='__main__':

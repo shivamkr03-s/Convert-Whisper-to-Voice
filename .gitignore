@@ -23,3 +23,5 @@ dataset/*
 storage/
 SwarAI-private-paired-recordings*.json
 *.onnx
+
+.venv-research/

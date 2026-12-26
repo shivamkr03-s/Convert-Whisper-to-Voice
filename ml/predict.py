@@ -4,7 +4,7 @@ import argparse
 import numpy as np
 import torch
 from ml.audio import decode,clean,wav
-from ml.features import inputs,DEVICE,WEIGHTS,RATE,speechbrain
+from ml.features import inputs,DEVICE,WEIGHTS,RATE,speechbrain,ROOT
 from ml.models import Mapper
 
 
@@ -34,10 +34,20 @@ def tts():
 @lru_cache(maxsize=1)
 def load(mode,mtime):
     checkpoint=torch.load(WEIGHTS/(mode+'.pt'),map_location='cpu',weights_only=True)
-    if checkpoint['mode']!=mode or checkpoint.get('pilot',True) or checkpoint['epoch']<1:
+    if checkpoint['mode']!=mode or checkpoint.get('pilot',True) or checkpoint.get('synthetic',False) or checkpoint['epoch']<1:
         raise ValueError('Install a trained, validation-selected checkpoint')
     c=checkpoint['config']
     model=Mapper(mode,c)
+    model.load_state_dict(checkpoint['model'])
+    return model.to(DEVICE).eval(),c
+
+
+@lru_cache(maxsize=1)
+def load_experimental(mode,mtime):
+    checkpoint=torch.load(ROOT/'results'/(mode+'-synthetic')/'best.pt',map_location='cpu',weights_only=True)
+    if checkpoint.get('mode')!=mode or not checkpoint.get('synthetic') or checkpoint.get('pilot',True) or checkpoint.get('epoch',0)<1:
+        raise ValueError('Expected trained, labeled synthetic research checkpoint')
+    c=checkpoint['config'];model=Mapper(mode,c)
     model.load_state_dict(checkpoint['model'])
     return model.to(DEVICE).eval(),c
 
@@ -52,9 +62,18 @@ def predict(x,mode):
             raise ValueError('No supported Hindi text to synthesize')
         y=model(**tokens).waveform[0].cpu().numpy()
         return y,model.config.sampling_rate,text
+    if mode in ('baseline_exp','conformer_exp','proposed_exp'):
+        mode=mode.removesuffix('_exp')
+        path=ROOT/'results'/(mode+'-synthetic')/'best.pt'
+        model,c=load_experimental(mode,path.stat().st_mtime_ns)
+        return synthesize_direct(x,mode,model,c)
     if mode not in ('baseline','conformer','proposed'):
         raise ValueError('Unknown model')
     model,c=load(mode,(WEIGHTS/(mode+'.pt')).stat().st_mtime_ns)
+    return synthesize_direct(x,mode,model,c)
+
+@torch.no_grad()
+def synthesize_direct(x,mode,model,c):
     h,s=inputs(x,mode,c)
     mel,_,_=model(h[None].to(DEVICE),torch.tensor([len(h)],device=DEVICE),s[None].to(DEVICE))
     y=speechbrain('hifigan').decode_batch(mel.transpose(1,2)).reshape(-1).cpu().numpy()

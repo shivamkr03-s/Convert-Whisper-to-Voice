@@ -33,7 +33,7 @@ def speechbrain(name):
     # SpeechBrain's ECAPA YAML otherwise resolves its original online repository.
     overrides={'pretrained_path':path.as_posix()} if name=='ecapa' else {}
     return cls.from_hparams(source=str(path),savedir=str(path/'runtime'),overrides=overrides,
-                            run_opts={'device':DEVICE},local_strategy=LocalStrategy.COPY)
+                            run_opts={'device':DEVICE},local_strategy=LocalStrategy.NO_LINK)
 
 
 @lru_cache(maxsize=1)
@@ -86,14 +86,19 @@ def align(x,y):
     return torch.from_numpy(np.rint(idx).astype(np.int64))
 
 
-def read_rows(folder):
+def read_rows(folder,synthetic=False):
     folder=Path(folder).resolve()
     with (folder/'metadata.csv').open(encoding='utf-8-sig') as f:
         rows=list(csv.DictReader(f))
     seen={}
     for r in rows:
-        if r['split'] not in ('train','validation','test') or r['consent'].lower()!='true':
-            raise ValueError('Invalid split or missing consent')
+        kind=r.get('data_kind','real-consented-pair')
+        if synthetic:
+            allowed=kind=='synthetic-pseudowhisper' and r.get('consent')=='public-license' and r.get('license')=='CC BY 4.0' and bool(r.get('source_sha256'))
+        else:
+            allowed=kind=='real-consented-pair' and r.get('consent','').lower()=='true'
+        if r['split'] not in ('train','validation','test') or not allowed:
+            raise ValueError('Invalid split or data provenance for this training mode')
         if seen.setdefault(r['speaker'],r['split'])!=r['split']:
             raise ValueError('Speaker leakage')
         for k in ('whisper','normal'):
@@ -124,8 +129,11 @@ class Pairs(Dataset):
         y=clean(decode(b),False)
         feat,spk=inputs(x,self.mode,self.c)
         mel,signal=target(y)
-        source,_=target(x)
-        ids=align(resize(source,len(feat)),mel)
+        if r.get('data_kind')=='synthetic-pseudowhisper':
+            ids=torch.linspace(0,len(mel)-1,len(feat)).round().long()
+        else:
+            source,_=target(x)
+            ids=align(resize(source,len(feat)),mel)
         pitch,_,_=librosa.pyin(signal,sr=RATE,fmin=65,fmax=450,frame_length=1024,hop_length=HOP)
         pitch=torch.from_numpy(np.nan_to_num(pitch)).float()
         item=(feat,mel[ids],pitch[ids.clamp_max(len(pitch)-1)],spk)

@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite build --mode lite"
+    "preview": "vite build --mode lite",
+    "build:research": "tsc --noEmit -p tsconfig.lite.json && vite build --mode research-local"
   },
   "dependencies": {
     "react": "^19.1.0",

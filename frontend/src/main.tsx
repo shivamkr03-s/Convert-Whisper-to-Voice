@@ -3,7 +3,7 @@ import {useState,useEffect,useRef} from 'react'
 import {motion} from 'framer-motion'
 import {AudioLines,ArrowRight,ChartNoAxesCombined,Database,History,Mic,Sun,Moon,BookOpen,SlidersHorizontal,ShieldCheck,WandSparkles,Headphones,Activity,Languages,ArrowUpRight} from 'lucide-react'
 import {api,Input,Player,type Clip,type T} from './audio'
-import {names,Analysis,History as Archive,Recorder,Models,About} from './pages'
+import {names,experimentalNames,Analysis,History as Archive,Recorder,Models,About} from './pages'
 import {portable,browserNeural} from './portable'
 import {BrowserDataset} from './BrowserDataset'
 import './style.css'
@@ -65,11 +65,11 @@ function App(){
  <section className="controls"><div className="row wrap"><h2><SlidersHorizontal/>{t('Conversion settings','रूपांतरण सेटिंग')}</h2>
  <small>{t('Input','इनपुट')} · WAV, MP3, M4A, FLAC, OGG, WebM</small></div>
  <div className="settings"><div><label htmlFor="method">{t('Method','तरीका')}</label>
- <select id="method" disabled={!!busy} value={method} onChange={e=>select(e.target.value)}>{Object.entries(names).map(([k,n])=><option key={k} value={k} disabled={!status?.models[k]}>{n}{status?.models[k]?'':' · '+t('Unavailable','अनुपलब्ध')}</option>)}</select>{browserNeural&&method==='regen'&&<><label htmlFor="speech-language">Speech language</label><select id="speech-language" value={language} disabled={!!busy} onChange={e=>{setLanguage(e.target.value==='en'?'en':'hi');reset(a)}}><option value="hi">Hindi</option><option value="en">English</option></select></>}</div>
+ <select id="method" disabled={!!busy} value={method} onChange={e=>select(e.target.value)}>{Object.entries(portable?names:{...names,...experimentalNames}).map(([k,n])=><option key={k} value={k} disabled={!status?.models[k]}>{n}{status?.models[k]?'':' · '+t('Unavailable','अनुपलब्ध')}</option>)}</select>{browserNeural&&method==='regen'&&<><label htmlFor="speech-language">Speech language</label><select id="speech-language" value={language} disabled={!!busy} onChange={e=>{setLanguage(e.target.value==='en'?'en':'hi');reset(a)}}><option value="hi">Hindi</option><option value="en">English</option></select></>}</div>
  <div className="grid gap-3"><label><input type="checkbox" checked={noise} onChange={e=>reduce(e.target.checked)}/>{t('Noise reduction','शोर कम करें')}</label>
  {!portable&&<label><input type="checkbox" checked={save} onChange={e=>keep(e.target.checked)}/>{t('Save to history','इतिहास में रखें')}</label>}</div>
  <button className="btn primary" disabled={!a||!!busy||!status?.models[method]} onClick={()=>a&&convert(a)}><WandSparkles/>{busy||t('Convert audio','आवाज़ बदलें')}<ArrowRight/></button></div>
- <div className="row wrap notice"><small>{method==='dsp'?t('DSP experiment · Adds synthetic pitch without AI. Direct models need trained weights.','DSP प्रयोग · कृत्रिम पिच जोड़ता है। AI के लिए प्रशिक्षित मॉडल चाहिए।'):method==='regen'?t('AI regeneration · Voice and words may change.','AI पुनर्निर्माण · आवाज़ और शब्द बदल सकते हैं।'):t('Experimental AI · Identity may change.','प्रायोगिक AI · आवाज़ बदल सकती है।')}</small>
+ <div className="row wrap notice"><small>{method==='dsp'?t('DSP experiment · Adds synthetic pitch without AI. Direct models need trained weights.','DSP प्रयोग · कृत्रिम पिच जोड़ता है। AI के लिए प्रशिक्षित मॉडल चाहिए।'):method.endsWith('_exp')?'Synthetic research pilot: evaluated on simulated whispers only. Real-whisper quality and speaker identity are unverified.':method==='regen'?t('AI regeneration · Voice and words may change.','AI पुनर्निर्माण · आवाज़ और शब्द बदल सकते हैं।'):t('Experimental AI · Identity may change.','प्रायोगिक AI · आवाज़ बदल सकती है।')}</small>
  <label><input type="checkbox" checked={quick} onChange={e=>auto(e.target.checked)}/>{t('Auto-convert next clip','अगली क्लिप स्वतः बदलें')}</label></div></section>
  {error&&<div role="alert">{error}</div>}
  {a&&!portable&&<div className="row wrap"><button className="link" onClick={()=>go(1)}>{t('Analyze audio','विश्लेषण करें')}<ArrowUpRight/></button>
