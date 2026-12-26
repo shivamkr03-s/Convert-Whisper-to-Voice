@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react'
 import {Database,Download,Trash2,ArrowRight,Check,Mic,BookOpen} from 'lucide-react'
 import {Plot} from '@plots'
 import {api,Input,Player,type Clip,type T} from './audio'
-export const names:Record<string,string>={dsp:'Harmonic synthesis · DSP',regen:'Hindi ASR + TTS',baseline:'CNN + BiLSTM',conformer:'Conformer',proposed:'WavLM + ECAPA + Conformer'}
+export const names:Record<string,string>={dsp:'Harmonic synthesis · DSP',regen:'Hindi / English ASR + TTS',baseline:'CNN + BiLSTM',conformer:'Conformer',proposed:'WavLM + ECAPA + Conformer'}
 export function Recorder({t}:{t:T}){
  const [id,speaker]=useState(localStorage.speaker||''),[index,next]=useState(0),[s,sentence]=useState<any>(),[a,normal]=useState<Clip>(),[b,whisper]=useState<Clip>()
  const [stats,set]=useState<any>(),[ok,agree]=useState(false),[cond,condition]=useState('quiet'),[msg,info]=useState(''),[busy,wait]=useState(false)

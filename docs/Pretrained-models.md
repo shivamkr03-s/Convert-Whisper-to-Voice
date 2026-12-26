@@ -1,0 +1,13 @@
+# Browser neural regeneration (research)
+- Uses pinned Whisper.cpp base-q5_1 (MIT), whisper.wasm wrapper 0.1.1 (MIT), and Transformers.js 3.7.6 for VITS synthesis.
+- Speech synthesis uses Xenova/mms-tts-hin and Xenova/mms-tts-eng, converted from Meta MMS VITS checkpoints under CC BY-NC 4.0 (noncommercial academic use). Original speaker identity is not preserved.
+- Model weights download from Hugging Face on first use and are cached. Browser inference never uploads clips. Transcripts can be corrected and resynthesized.
+- Public direct CLARIS checkpoints checked: wTIMIT English whisper and TORGO dysarthria only; the published Hindi extension checkpoint is not in the shared folder. Do not report these as Hindi weights.
+- CNN+BiLSTM, Conformer and WavLM+ECAPA+Conformer still require paired data/checkpoints and validated inference. No accuracy or quality claim until evaluated on held-out real recordings.
+- References: https://huggingface.co/ggerganov/whisper.cpp ; https://huggingface.co/facebook/mms-tts-hin ; https://huggingface.co/facebook/mms-tts-eng ; https://github.com/Yash-Kumar-tech/CLARIS-Inference
+## Automated training from private browser recordings
+Open Dataset studio, register a consenting pseudonymous speaker, record both versions of each sentence and export the JSON before closing the tab. Keep the JSON private. Import with python scripts/import_browser_pairs.py <export.json> --output dataset/private-pairs. Validate with python scripts/train_all.py --check-only. For one speaker, use --pilot (cannot install research weights); for a true held-out study, collect at least three speakers and run python scripts/train_all.py. The script validates consent/speaker disjointness, trains and evaluates all three models in sequence. Do not commit recordings, checkpoints or results. The browser-only deployment does not host the direct PyTorch backend.
+
+Hindi recognition uses the Collabora Hindi-fine-tuned base checkpoint in the public GGML conversion (converter lists Apache 2.0; upstream Collabora CC BY 4.0 attribution retained): https://huggingface.co/khidrew/whisper-base-hindi-ggml . English uses multilingual base-q5_1. Hindi script is validated before VITS; the editable transcript remains available if recognition emits a different script.
+
+The upstream Collabora Hindi models are CC BY 4.0 (https://huggingface.co/collabora/whisper-base-hindi and https://huggingface.co/collabora/faster-whisper-small-hindi); attribute Collabora's training and all upstream datasets. The direct model availability gate now requires held-out WER/CER/speaker cosine evaluation bound to the actual checkpoint SHA256. CUDA smoke tests do not constitute training or accuracy results.

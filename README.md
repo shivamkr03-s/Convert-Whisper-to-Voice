@@ -89,3 +89,7 @@ Repeat with conformer and proposed. To resume an interrupted run append --resume
 ### Project map
 
 Read PROJECT_STATUS.md for evidence, docs/API.md for routes, docs/Report.md for the project report and docs/Research.md for sources. The documentation directory also includes the synopsis, requirements, architecture, paper draft, browser slides, viva practice and demonstration guide. Open the presentation locally in a browser. Use left and right arrows or print to PDF.
+
+
+## Live neural browser and research training update
+Open https://convert-whisper-to-voice.vercel.app, choose Hindi or English ASR + TTS, record/upload a clip, then review the editable transcript and regenerate if needed. The first Hindi model download is about 141 MB plus the VITS voice model; English recognition uses a 57 MB model. Neural TTS synthesizes a different voice. Direct acoustic models stay unavailable until checkpoint-bound held-out evaluation succeeds. Use Dataset Studio to collect and privately export genuine paired recordings. See PROJECT_STATUS.md and docs/Pretrained-models.md for verified tests, citations and CUDA setup.

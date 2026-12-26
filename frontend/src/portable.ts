@@ -2,11 +2,18 @@
 // energy envelopes derived from the user's signal. No speech model or network.
 export const portable=import.meta.env?.MODE==='hosted' || location.protocol==='file:'
 let pending:any
+export const browserNeural=import.meta.env?.MODE==='hosted'
 export function local(path:string,body:any,verb:string){
- if(path==='system/status')return {device:'Browser',models:{dsp:true}}
+ if(path==='system/status')return {device:'Browser',models:{dsp:true,regen:browserNeural}}
  if(path.startsWith('jobs/')){
   if(verb==='DELETE'){pending=undefined;return {}}
   return pending
+ }
+ if(path==='audio/convert'&&body.method==='regen'&&browserNeural){
+ const job:any={stage:'Preparing neural conversion'}
+ pending=job
+ void import('./neural').then(m=>m.regenerate(body.audio,body.language==='en'?'en':'hi',body.transcript,(s:string)=>{job.stage=s},(s:string)=>{job.transcript=s})).then(r=>Object.assign(job,r)).catch(e=>Object.assign(job,{stage:'Error',error:String(e)+' (Check internet access and try again; no DSP fallback was used.)'}))
+ return {id:'portable'}
  }
  if(path!=='audio/convert'||body.method!=='dsp')throw Error('Start the local server for this format or feature.')
  const start=performance.now(),raw=atob(body.audio)

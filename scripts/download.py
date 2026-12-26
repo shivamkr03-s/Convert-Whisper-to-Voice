@@ -5,7 +5,7 @@ from pathlib import Path
 from huggingface_hub import snapshot_download, model_info
 
 repos={
- 'asr':'Systran/faster-whisper-base',
+ 'asr':'collabora/faster-whisper-small-hindi',
  'tts':'facebook/mms-tts-hin',
  'wavlm':'microsoft/wavlm-base-plus',
  'ecapa':'speechbrain/spkrec-ecapa-voxceleb',

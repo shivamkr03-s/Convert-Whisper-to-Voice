@@ -21,3 +21,5 @@ dataset/*
 *.ckpt
 *.safetensors
 storage/
+SwarAI-private-paired-recordings*.json
+*.onnx

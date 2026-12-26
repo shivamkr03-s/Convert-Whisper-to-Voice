@@ -1,33 +1,24 @@
-# SwarAI project status
+# SwarAI project status — 26 December 2026
 
-26 December 2026 · Local development snapshot
+## Deployed architecture and verification
 
-| Feature | Implementation | Evidence | Remaining dependency or limitation |
-|---|---|---|---|
-| Prompt import | 500 unique Hindi sentences, HI0001 through HI0500 | Python uniqueness and sequence checks passed | Text only. No participants or human recordings supplied. |
-| Portable HTML | React recorder, upload, two players, browser synthesis and download | Lightweight TypeScript check, Vite build and Node WAV checks passed | Browser file access was blocked during inspection. Microphone, playback, visual layout and mobile behavior unverified. |
-| Lightweight server | Python, NumPy, SQLite, threaded jobs, analysis, dataset export and history | Eight unit tests plus a same-process HTTP smoke check passed | Separate browser connection timed out. No independently verified interactive session. |
-| Full stack | FastAPI, React, Tailwind, WaveSurfer.js, Recharts, training and evaluation code | Python syntax checks only for neural and FastAPI modules | npm registry inaccessible. Full TypeScript check could not resolve WaveSurfer or Recharts locally. Full install, Docker and pytest suite pending. |
-| Regeneration | Faster-Whisper and Hindi MMS VITS integration | Model sources reviewed | Runtime dependencies and TTS weights missing. No Hindi output verified. |
-| Direct models | Three PyTorch mappers, pitch and voicing heads, matching vocoder transform, DTW and training tools | Training code and model test cases included | No paired samples or trained checkpoints. CPU and GPU inference, overfit and vocoder tests pending. |
-| Performance | Loss curves and metrics from result files | No empirical speech results | No human MOS, WER, duration or identity claim. No sample-synchronous PESQ or STOI. |
-| Submission | Report, synopsis, survey, SRS, diagrams, 17 HTML slides, IEEEtran source, demo and viva notes | Content and source checks | No PDF or PowerPoint export. LaTeX compilation and slide rendering unverified. |
+- Source repository: https://github.com/shivamkr03-s/Convert-Whisper-to-Voice
+- Production website: https://convert-whisper-to-voice.vercel.app
+- The Vercel deployment serves a static browser app. Audio is processed in the tab; there is no public GPU server. Model weights are fetched on first use.
+- Hindi neural regeneration: Collabora's Hindi-adapted Whisper base (GGML, whisper.cpp) → editable Devanagari transcript → Meta MMS VITS Hindi TTS. **Compiled local browser regression passed**: generated Hindi test phrase `नमस्ते, आज मौसम अच्छा है।` was recognized as `नमस्ते आज मौसम अच्छा है` and rendered a nonempty, downloadable 16 kHz WAV. This is a synthetic clean-speech smoke test, not a real whisper benchmark; no identity, WER/MOS or generalization guarantee.
+- English neural regeneration: complete compiled-browser smoke test returned a transcript and output WAV; a proper name was initially misrecognized. Editing the transcript and regenerating produced another nonempty WAV. This supports a correction workflow, not perfect transcription.
+- DSP fallback: previous live browser synthetic WAV upload and conversion passed; the mode modifies the signal and is not a learned whisper-restoration algorithm.
+- Dataset Studio: records consenting pseudonymous speakers normal and whispered versions of thirty pilot Hindi prompts, exports private JSON. The importer and split validator passed isolated synthetic fixture tests; fixtures were never used for training.
+- Direct models: CNN–BiLSTM, Conformer, WavLM + ECAPA + Conformer architecture and training code are present, but **no actual paired dataset or trained checkpoints yet**. The local backend will not advertise these methods until held-out evaluation with WER, CER and speaker similarity is bound to the exact trained checkpoint.
+- GPU setup: RTX 3050 Laptop GPU (6 GB) detected; Python 3.11.9 installed separately. The official CUDA PyTorch wheel is being downloaded in resumable verified fragments. GPU training is not yet verified; the environment setup checks CUDA and actual model forward/backward operations before training. Keep the laptop online during the setup.
+- Related research: CLARIS reports Hindi whisper restoration, but its downloadable weights folder contains English wTIMIT and TORGO checkpoints, not the Hindi adaptation. FlowW2N studies synthetic-whisper training and English benchmarks; do not falsely label unverified checkpoints as a trained Hindi model.
 
-## Scope differences
+## Run locally
 
-The converter doubles as the landing page. Navigation and major controls support Hindi and English. Some technical labels and errors remain English. Only Hindi speech is configured. Portable mode provides the converter and research page. Use the server edition for the dataset, saved history, analysis and model panels. Python's sqlite3 module provides local persistence. There is no SQLAlchemy layer, PostgreSQL adapter, user login or multi-tenant hosting. JSON transports base64 audio. The renderer uses fetch. Jobs are memory-resident. Training logs and metrics use JSON and TensorBoard. Loss curves show validation Mel error and log-pitch loss rather than acoustic accuracy.
+Use setup.bat for an NVIDIA CUDA-capable environment, or setup.bat --cpu explicitly. The resumable CUDA installer is scripts/setup_cuda_resumable.py. Run python -m scripts.verify_gpu_architectures after installation; this is only a forward/backward smoke test.
 
-Low periodicity provides a clue about whispering. There is no trained whisper classifier, formant tracker, live latent visualization, emotion reconstruction, user voice cloning or verified real-time mode. Auto-conversion starts after a clip ends. Streaming WebSockets, online adaptation, quantization and mobile deployment remain future work. Speaker and content consistency losses are not implemented. The app relies on a trusted local operator. Delete exported copies, feature caches and derived models separately when a participant withdraws.
+Collect consented recordings using the Dataset Studio, export privately, import using scripts/import_browser_pairs.py, and validate/train using train_all.bat. See docs/Pretrained-models.md for exact commands and citations. The original 500-sentence text CSV remains intact. A pilot with one speaker is not deployable; collect real, independent speakers and evaluate on held-out data.
 
-## Verification commands
+## Remaining research evaluation
 
-Run from the project root. The first two require Python and NumPy. The Node check uses native TypeScript stripping in recent Node versions. The pytest suite requires the full environment.
-
-~~~powershell
-python -m unittest tests.test_core -v
-python -m scripts.check_preview
-node scripts/check_portable.mjs
-python -m pytest -q
-~~~
-
-Test the microphone with and without permission, check pause and resume, verify player seek and download, inspect the mobile layout, compare the Hindi transcript to a consenting speaker's recording and check deletion. Test GPU memory with short clips before increasing sequence length. Follow the pilot protocol in README.md and archive the model revision IDs and exact export for each experiment. No audio was sent to an external model service.
+Report real whisper test data provenance, speaker-disjoint train/validation/test splits, CER/WER, mel distortion, speaker embedding cosine, latency and memory; compare against whispered input, gain, DSP and ASR/TTS regeneration. Only measure MOS with real consented listening studies; don't invent empirical results. A single synthetic spoken-sentence test cannot establish whisper conversion quality.

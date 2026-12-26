@@ -1,4 +1,7 @@
 import base64
+import hashlib
+import math
+from functools import lru_cache
 import json
 import logging
 import os
@@ -19,6 +22,28 @@ RESULTS = store.ROOT/'results'
 DIRECT = ('baseline','conformer','proposed')
 
 
+@lru_cache(maxsize=12)
+def checkpoint_digest(path, mtime, size):
+    with Path(path).open('rb') as f:
+        return hashlib.file_digest(f,'sha256').hexdigest()
+
+
+def validated_checkpoint(mode):
+    checkpoint=MODELS/f'{mode}.pt'
+    report=RESULTS/mode/'metrics.json'
+    if not checkpoint.is_file() or not report.is_file():
+        return False
+    try:
+        metrics=json.loads(report.read_text(encoding='utf-8'))
+        stat=checkpoint.stat()
+        return (metrics.get('Evaluation')=='held-out-speakers'
+                and metrics.get('Utterances',0)>0 and metrics.get('Speakers',0)>0
+                and all(isinstance(metrics.get(k),(int,float)) and math.isfinite(metrics[k]) for k in ('WER','CER','Speaker cosine'))
+                and metrics.get('Checkpoint SHA256')==checkpoint_digest(str(checkpoint),stat.st_mtime_ns,stat.st_size))
+    except (OSError,ValueError,TypeError):
+        return False
+
+
 def available():
     import importlib.util as util
     neural = all(util.find_spec(m) for m in ('torch','transformers','torchaudio','speechbrain','librosa'))
@@ -27,7 +52,7 @@ def available():
     return {'dsp':True,
             'asr':bool(util.find_spec('faster_whisper') and has('asr')),
             'regen':bool(neural and util.find_spec('faster_whisper') and has('asr','tts')),
-            **{m:neural and (MODELS/f'{m}.pt').is_file() and has('hifigan')
+            **{m:neural and validated_checkpoint(m) and has('hifigan')
                and (m!='proposed' or has('wavlm','ecapa')) for m in DIRECT}}
 
 

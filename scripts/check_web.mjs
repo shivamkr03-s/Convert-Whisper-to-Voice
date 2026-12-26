@@ -16,3 +16,26 @@ for (const name of assets) {
  }
 }
 console.log('SwarAI browser build validated')
+
+
+// Validate actual referenced neural chunks and same-origin worker bundle.
+const main=read(assets.find(x=>x.endsWith('.js')))
+const neural=main.match(/neural-[\w-]+\.js/)?.[0]
+assert.ok(neural,'Missing neural client bundle')
+const worker=read('assets/'+neural).match(/neural-worker-[\w-]+\.js/)?.[0]
+assert.ok(worker,'Missing neural worker bundle')
+const workerJs=read('assets/'+worker)
+assert.match(workerJs,/ggml-base-hi\.bin/)
+assert.match(workerJs,/vendor\/whisper-wasm\/index\.es\.js/)
+assert.match(workerJs,/mms-tts-hin/)
+assert.ok(read('vendor/whisper-wasm/index.es.js').length>10000)
+assert.ok(read('vendor/whisper-wasm/libmain-D9-QM3iM.mjs').length>1000000)
+assert.match(read('vendor/whisper-wasm/LICENSE'),/MIT License/)
+const config=JSON.parse(readFileSync(new URL('../vercel.json',import.meta.url),'utf8'))
+const headers=Object.fromEntries(config.headers.flatMap(x=>x.headers.map(h=>[h.key,h.value])))
+assert.equal(headers['Cross-Origin-Opener-Policy'],'same-origin')
+assert.equal(headers['Cross-Origin-Embedder-Policy'],'require-corp')
+assert.match(headers['Permissions-Policy'],/microphone=\(self\)/)
+assert.match(main,/Review or generate transcript/)
+assert.match(main,/Dataset studio/)
+console.log('Neural browser bundles, private dataset UI and isolation headers validated')

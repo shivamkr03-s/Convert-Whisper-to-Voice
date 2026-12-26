@@ -88,6 +88,11 @@ def main():
     summary={k:float(np.mean(v)) if (v:=[r[k] for r in results if r[k] is not None]) else None for k in results[0]}
     summary['Utterances']=len(results)
     summary['Speakers']=len(set(r['speaker'] for r in rows))
+    if m in ('baseline','conformer','proposed'):
+        summary['Evaluation']='held-out-speakers'
+        with (WEIGHTS/(m+'.pt')).open('rb') as f:
+            summary['Checkpoint SHA256']=hashlib.file_digest(f,'sha256').hexdigest()
+        summary['Dataset SHA256']=hashlib.sha256((args.data/'metadata.csv').read_bytes()).hexdigest()
     if args.asr:
         from jiwer import wer,cer
         summary.update(WER=wer(refs,transcripts),CER=cer(refs,transcripts))
