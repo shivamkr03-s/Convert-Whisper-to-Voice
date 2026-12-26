@@ -1,6 +1,6 @@
 # START HERE: SwarAI synthetic research pilot
 
-This bundle is a **local, experimentally trained research prototype**. It includes the React research UI, FastAPI source, three actual synthetic direct-conversion checkpoints and their held-out reports. It does not include private voice recordings or heavy public pretrained component weights. The matching dataset is a separate ZIP; you only need it for training/evaluation reproduction, not conversion.
+This bundle is a **local, experimentally trained research prototype**. It includes the React research UI, FastAPI source, three actual synthetic direct-conversion checkpoints and seven held-out method reports. It does not include private voice recordings or heavy public pretrained component weights. The matching dataset is a separate ZIP; you only need it for training/evaluation reproduction, not conversion.
 
 ## Run on Windows
 

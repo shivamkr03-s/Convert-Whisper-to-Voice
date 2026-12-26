@@ -33,7 +33,7 @@ foreach ($mode in 'baseline','conformer','proposed') {
   & $py -m ml.train --mode $mode --data $data --synthetic --epochs 10
   & $py -m ml.evaluate --mode $mode --data $data --synthetic --speaker --asr
 }
-foreach ($mode in 'whisper','gain','dsp') {
+foreach ($mode in 'whisper','gain','dsp','regen') {
   & $py -m ml.evaluate --mode $mode --data $data --synthetic --speaker --asr
 }
 & $py -m scripts.check_research_inference --data $data --modes baseline conformer proposed regen --output results/api-smoke.json
@@ -52,3 +52,5 @@ Collect consented *real* paired Hindi normal/whisper data across diverse speaker
 ## Observed outcome (27 December 2026)
 
 All three direct models trained for ten CPU epochs and completed the frozen test evaluation. Their WER values were 153.44% (CNN-BiLSTM), 114.25% (Conformer), and 125.42% (WavLM + ECAPA + Conformer). The raw pseudo-whisper control was 46.79%, gain normalization 44.66%, and DSP 48.69%. The direct mappings **did not outperform** the simple controls. Speaker cosine was approximately zero or negative for all three direct methods. This is a negative pilot result and not a validated conversion model. The best direct validation loss was the proposed model, but the Conformer had the lowest direct WER; loss alone did not predict intelligibility. See [the actual report](PilotResults.html) and [CSV](PilotResults.csv). All three direct pilot models and Hindi ASR–TTS produced valid WAV output through the local FastAPI endpoint in a one-clip smoke test; this verifies the pipeline, not quality.
+
+The additional ASR–TTS regeneration control completed all 31 held-out synthetic utterances: output WER 65.08%, CER 46.84%, ECAPA cosine 0.1251, F0 RMSE 73.01 Hz and CPU RTF 5.68. This alternative was more intelligible according to ASR than any learned direct pilot, but worse than raw/gain/DSP controls, and does not preserve the original identity. The separately deployed browser model uses different recognition weights/runtime and is not measured by this local benchmark.
