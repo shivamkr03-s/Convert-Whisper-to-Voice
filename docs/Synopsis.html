@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>SwarAI project synopsis</title>
+<style>@page{size:A4;margin:19mm}body{font:11.5pt/1.48 Georgia,serif;color:#192338;background:#edf0f4;margin:0}article{max-width:170mm;padding:18mm;margin:12px auto;background:#fff;break-after:page}article:last-child{break-after:auto}h1,h2,small{font-family:Arial,sans-serif;color:#263f89}h1{font-size:23pt;line-height:1.12;margin:12pt 0}h2{font-size:14pt;margin:17pt 0 4pt}p{margin:6pt 0}small{font-weight:bold;letter-spacing:1pt}@media print{body{background:white}article{margin:0;padding:0;max-width:none}}</style>
+<article><small>SWARAI / B.TECH PROJECT SYNOPSIS / 01</small>
+<h1>Hindi Whisper-to-Normal Speech Conversion Using Deep Learning</h1>
+<p>Shivam Kumar, Computer Science and Engineering (Data Science)</p>
+<h2>Problem and motivation</h2>
+<p>Whispered speech conveys words without the regular vibration normally associated with voiced sounds. Increasing the recording level can make it louder, yet a listener may still struggle to recognize a word. An acoustic reconstruction system must estimate a plausible excitation pattern while retaining pronunciation, timing and speaker characteristics.</p>
+<p>Hindi introduces a useful test of whether reconstruction preserves contrasts such as aspiration and dental versus retroflex articulation. The model must avoid turning a weak consonant into silence. A text-based system offers a second route, although a transcription mistake may produce an entirely different word in a fluent synthetic voice.</p>
+<h2>Objectives</h2>
+<p>The first objective is to build a local tool for collecting two speaking styles from consenting participants. The second is to implement supervised mappings with a shared output representation. The third is to compare intelligibility and speaker similarity on speakers excluded from model fitting. The project also separates speech regeneration from acoustic conversion so each method can be assessed on its own merits.</p>
+<h2>Data collection</h2>
+<p>The prompt inventory contains 500 unique Hindi sentences. Begin with the 50 pilot prompts. For each chosen sentence the participant makes a normal recording and a whispered recording. The system stores an anonymous identifier, the two paths, their durations, the recording condition and consent time. A human reviewer checks the words and labels before training.</p>
+<p>Collecting 20 to 50 speakers is a longer-term target. The current submission contains no human speech corpus. Each speaker belongs to one training, validation or test partition. Researchers should reuse one frozen export across all comparisons.</p>
+<h2>Research question</h2>
+<p>Does a model that explicitly predicts voicing and pitch produce more intelligible Hindi for unseen speakers than a model trained on spectral reconstruction alone?</p></article>
+<article><small>SWARAI / B.TECH PROJECT SYNOPSIS / 02</small>
+<h1>Method and evaluation</h1>
+<h2>Acoustic reconstruction</h2>
+<p>The software converts input to mono at 16 kHz, removes the DC offset, preserves short margins around active speech and optionally attenuates noise. Log-Mel features describe the changing spectrum. Dynamic time warping aligns the whispered frames with the separately spoken reference. Only the normal reference provides pitch targets.</p>
+<p>The baseline uses convolution and bidirectional recurrence. A second model uses a Conformer. A third adds WavLM features and an ECAPA speaker representation. The decoder receives estimated voicing and pitch alongside its hidden features. HiFi-GAN synthesizes the output from a compatible Mel representation. Its 22.05 kHz synthesis clock does not restore high-frequency information lost at capture.</p>
+<h2>Implementation resources</h2>
+<p>The full application targets React, TypeScript, FastAPI, SQLite, PyTorch and Torchaudio. Training supports a small GPU configuration, CPU fallback and a Colab notebook. Cloud training requires separate authorization. A lightweight local edition supports collection and signal experiments before the neural environment is available.</p>
+<h2>Proposed evaluation</h2>
+<p>Compare the unmodified whisper, gain control, signal-processing experiment, three neural mappings, regenerated speech and recorded normal reference. Measure strict Hindi word and character errors after checking the transcripts, report voiced-frame pitch error alongside voicing errors, and measure processing time. Human listeners should rate naturalness and identity under blinded conditions. Each comparison should report the number of participants and uncertainty.</p>
+<h2>Current evidence and limitations</h2>
+<p>Automated checks cover prompt integrity, audio handling, storage and conversion with synthetic input. No neural system has a measured Hindi quality score in this submission. The principal remaining risks are limited speaker diversity, imperfect pair alignment and transfer from English speech models. The offline architecture requires a completed utterance.</p>
+<h2>Selected reading</h2>
+<p>J. Rekimoto, WESPER, CHI 2023. A. Gulati et al., Conformer, Interspeech 2020. J. Kong et al., HiFi-GAN, NeurIPS 2020. The accompanying literature survey provides full references and dataset links.</p></article></html>

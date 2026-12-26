@@ -1,0 +1,108 @@
+import {useState,useRef,useEffect} from 'react'
+import {Mic,Upload,Pause,Play,Square,Trash2,Download} from 'lucide-react'
+import {local,portable} from './portable'
+import {Wave} from '@plots'
+export type T=(a:string,b:string)=>string
+export type Clip={audio:string,name:string,seconds:number,rate:number}
+export const src=(c:Clip)=>'data:audio/wav;base64,'+c.audio
+export async function api(path:string,body?:unknown,method=body?'POST':'GET'){
+ if(portable)return local(path,body,method)
+ const r=await fetch('/api/'+path,{method,headers:body?{'Content-Type':'application/json'}:{},body:JSON.stringify(body)})
+ const j=await r.json().catch(()=>({detail:'Local API unavailable'}))
+ if(!r.ok) throw Error(typeof j.detail==='string'?j.detail:'Check the audio and try again.')
+ return j
+}
+function encode(a:ArrayBuffer){
+ let s=''
+ const bytes=new Uint8Array(a)
+ for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384))
+ return btoa(s)
+}
+export async function prepare(file:Blob,name:string):Promise<Clip>{
+ if(file.size>12000000)throw Error('12 MB maximum')
+ const buf=await file.arrayBuffer(),ctx=new AudioContext()
+ try{
+  const audio=await ctx.decodeAudioData(buf.slice(0)).catch(()=>null)
+  if(!audio){
+   const r=await api('audio/upload',{audio:encode(buf)})
+   return {audio:r.audio,name,seconds:(atob(r.audio).length-44)/32000,rate:16000}
+  }
+  if(audio.duration<.35||audio.duration>30.05)throw Error('Choose 0.35 to 30 seconds')
+  const offline=new OfflineAudioContext(1,Math.min(480000,Math.ceil(audio.duration*16000)),16000)
+  const node=offline.createBufferSource()
+  node.buffer=audio;node.connect(offline.destination);node.start()
+  const x=(await offline.startRendering()).getChannelData(0)
+  const arr=new ArrayBuffer(44+x.length*2),d=new DataView(arr)
+  function word(i:number,s:string){[...s].forEach((ch,k)=>d.setUint8(i+k,ch.charCodeAt(0)))}
+  word(0,'RIFF');word(8,'WAVEfmt ');word(36,'data')
+  for(const [i,v] of [[4,arr.byteLength-8],[16,16],[24,16000],[28,32000],[40,x.length*2]])d.setUint32(i,v,true)
+  for(const [i,v] of [[20,1],[22,1],[32,2],[34,16]])d.setUint16(i,v,true)
+  x.forEach((v,i)=>d.setInt16(44+i*2,Math.max(-1,Math.min(1,v))*32767,true))
+  return {name,seconds:x.length/16000,rate:16000,audio:encode(arr)}
+ }finally{await ctx.close()}
+}
+export function Player({clip,remove,t}:{clip:Clip,remove?:()=>void,t:T}){
+ const [audio,set]=useState<HTMLAudioElement|null>(null)
+ return <div className="player"><div className="row"><b className="truncate">{clip.name}</b>
+ <div className="flex gap-2 items-center"><a title={t('Download','डाउनलोड')} href={src(clip)} download={clip.name.replace(/\.[^.]+$/,'')+'.wav'}><Download/></a>
+ {remove&&<button title={t('Delete','हटाएँ')} onClick={remove}><Trash2/></button>}</div></div>
+ {audio&&<Wave audio={audio}/>}
+ <audio controls ref={set} src={src(clip)} onPlay={e=>document.querySelectorAll('audio').forEach(a=>{if(a!==e.currentTarget)a.pause()})}/>
+ <div className="row"><small>{clip.seconds.toFixed(2)} s · {clip.rate/1000} kHz · {Math.round(clip.audio.length*.75/1024)} KB</small>
+ <select aria-label="Speed" onChange={e=>{if(audio)audio.playbackRate=+e.target.value}} defaultValue="1">{[.75,1,1.25,1.5,2].map(n=><option key={n} value={n}>{n}×</option>)}</select></div></div>
+}
+export function Input({clip,change,t}:{clip?:Clip,change:(c?:Clip)=>void,t:T}){
+ const input=useRef<HTMLInputElement>(null),rec=useRef<MediaRecorder|null>(null),canvas=useRef<HTMLCanvasElement>(null)
+ const [state,set]=useState(''),[error,err]=useState(''),[time,tick]=useState(0),[drag,over]=useState(false)
+ const alive=useRef(true)
+ useEffect(()=>{alive.current=true;return ()=>{alive.current=false;rec.current?.stream.getTracks().forEach(a=>a.stop())}},[])
+ async function load(f:Blob,name:string){
+  set('loading');err('')
+  try{const c=await prepare(f,name);if(alive.current)change(c)}
+  catch(e){err(String(e))}finally{set('')}
+ }
+ async function record(){
+  err('');set('waiting')
+  let stream:MediaStream|undefined
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
+   if(!alive.current){stream.getTracks().forEach(a=>a.stop());return}
+   const m=new MediaRecorder(stream),chunks:Blob[]=[]
+   const ctx=new AudioContext(),an=ctx.createAnalyser()
+   ctx.createMediaStreamSource(stream).connect(an);an.fftSize=1024
+   const values=new Uint8Array(an.fftSize)
+   let duration=0,last=performance.now()
+   rec.current=m
+   m.ondataavailable=e=>chunks.push(e.data)
+   m.onstop=()=>{m.stream.getTracks().forEach(a=>a.stop());void ctx.close()
+    if(alive.current)void load(new Blob(chunks,{type:m.mimeType}),'Recording.wav')}
+   m.start();set('recording')
+   function draw(){
+    if(m.state==='inactive'||!alive.current)return
+    const now=performance.now()
+    if(m.state==='recording'){
+     duration+=(now-last)/1000;tick(duration)
+     if(duration>=29.6){m.stop();return}
+     const g=canvas.current?.getContext('2d')
+     an.getByteTimeDomainData(values)
+     if(g){g.clearRect(0,0,400,70);g.strokeStyle='#958aff';g.lineWidth=2;g.beginPath()
+      values.forEach((v,i)=>g.lineTo(i*400/values.length,35+(v-128)*1.8));g.stroke()}
+    }
+    last=now;requestAnimationFrame(draw)
+   }
+   draw()
+  }catch{stream?.getTracks().forEach(a=>a.stop());err(t('Check microphone permission in Chrome site settings, reload, or upload a clip.','Chrome में साइट सेटिंग से माइक की अनुमति दें और पेज दोबारा खोलें या ऑडियो चुनें।'));set('')}
+ }
+ const m=rec.current
+ if(clip)return <Player clip={clip} remove={()=>change()} t={t}/>
+ return <div className={'drop '+(drag?'over':'')} onDragOver={e=>{e.preventDefault();over(true)}} onDragLeave={()=>over(false)} onDrop={e=>{e.preventDefault();over(false);const f=e.dataTransfer.files[0];if(!state&&f)void load(f,f.name)}}>
+ <input hidden ref={input} type="file" accept="audio/*,.m4a,.webm" onChange={e=>{const f=e.target.files?.[0];if(f)void load(f,f.name);e.target.value=''}}/>
+ {state==='recording'||state==='paused'?<><strong>{time.toFixed(1)} s</strong><canvas className="w-full" ref={canvas} width={400} height={70}/>
+ <div className="flex gap-3"><button className="btn" onClick={()=>{if(state==='paused'){m?.resume();set('recording')}else{m?.pause();set('paused')}}}>{state==='paused'?<Play/>:<Pause/>}{state==='paused'?t('Resume','जारी रखें'):t('Pause','रोकें')}</button>
+ <button className="btn primary" onClick={()=>m?.stop()}><Square/>{t('Stop','समाप्त')}</button></div></>:state?<p>{t('Please wait…','प्रतीक्षा करें…')}</p>:<>
+ <button className="mic" onClick={record}><Mic size={24}/>{t('Record audio','रिकॉर्ड करें')}</button>
+ <strong>{t('Whisper a short phrase in Hindi','हिंदी में एक छोटा वाक्य फुसफुसाएँ')}</strong>
+ <button className="link" onClick={()=>input.current?.click()}><Upload/>{t('Upload audio','ऑडियो चुनें')}</button>
+ <small>{t('or drop a file here · Up to 30 sec','या फ़ाइल यहाँ छोड़ें · 30 सेकंड')}</small></>}
+ {error&&<span role="alert">{error}</span>}</div>
+}

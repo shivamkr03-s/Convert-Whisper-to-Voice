@@ -1,0 +1,501 @@
+sentence_id,category,transcript,whisper_relative_path,normal_relative_path
+HI0001,pilot,आज मौसम बहुत अच्छा है।,whisper/HI0001.wav,normal/HI0001.wav
+HI0002,pilot,आपका नाम क्या है?,whisper/HI0002.wav,normal/HI0002.wav
+HI0003,pilot,मुझे एक गिलास पानी चाहिए।,whisper/HI0003.wav,normal/HI0003.wav
+HI0004,pilot,खिड़की के पास ठंडी हवा आ रही है।,whisper/HI0004.wav,normal/HI0004.wav
+HI0005,pilot,दरवाज़ा धीरे से बंद कर दो।,whisper/HI0005.wav,normal/HI0005.wav
+HI0006,pilot,क्या तुम्हें मेरी आवाज़ सुनाई दे रही है?,whisper/HI0006.wav,normal/HI0006.wav
+HI0007,pilot,अगली ट्रेन कितने बजे आएगी?,whisper/HI0007.wav,normal/HI0007.wav
+HI0008,pilot,बेगूसराय से पटना जाने वाली बस कहाँ रुकेगी?,whisper/HI0008.wav,normal/HI0008.wav
+HI0009,pilot,"चलो, अब घर चलते हैं।",whisper/HI0009.wav,normal/HI0009.wav
+HI0010,pilot,कृपया ये शब्द दोबारा बोलिए।,whisper/HI0010.wav,normal/HI0010.wav
+HI0011,pilot,छत पर चिड़िया बैठी है।,whisper/HI0011.wav,normal/HI0011.wav
+HI0012,pilot,दादी ने गरम पराठे बनाए हैं।,whisper/HI0012.wav,normal/HI0012.wav
+HI0013,pilot,कच्ची सड़क पर धूल उड़ रही है।,whisper/HI0013.wav,normal/HI0013.wav
+HI0014,pilot,घड़ी में साढ़े नौ बज रहे हैं।,whisper/HI0014.wav,normal/HI0014.wav
+HI0015,pilot,झील के किनारे पेड़ की छाँव घनी है।,whisper/HI0015.wav,normal/HI0015.wav
+HI0016,pilot,पढ़ाई पूरी करके थोड़ा आराम कर लो।,whisper/HI0016.wav,normal/HI0016.wav
+HI0017,pilot,गाँव में गेहूँ की कटाई शुरू हो गई है।,whisper/HI0017.wav,normal/HI0017.wav
+HI0018,pilot,फूलों की खुशबू पूरे आँगन में फैल गई।,whisper/HI0018.wav,normal/HI0018.wav
+HI0019,pilot,रसोई में दूध उबल रहा है।,whisper/HI0019.wav,normal/HI0019.wav
+HI0020,pilot,किताब का आखिरी पन्ना फट गया।,whisper/HI0020.wav,normal/HI0020.wav
+HI0021,pilot,मैंने पाँच सौ रुपये जमा किए।,whisper/HI0021.wav,normal/HI0021.wav
+HI0022,pilot,कल पंद्रह अगस्त है।,whisper/HI0022.wav,normal/HI0022.wav
+HI0023,pilot,सत्रह में आठ जोड़ने पर कितना आता है?,whisper/HI0023.wav,normal/HI0023.wav
+HI0024,pilot,कमरा नंबर बत्तीस दूसरी मंज़िल पर है।,whisper/HI0024.wav,normal/HI0024.wav
+HI0025,pilot,अगली बैठक दोपहर ढाई बजे होगी।,whisper/HI0025.wav,normal/HI0025.wav
+HI0026,pilot,यह फ़ाइल मेरे लैपटॉप पर खुल नहीं रही है।,whisper/HI0026.wav,normal/HI0026.wav
+HI0027,pilot,ऑनलाइन क्लास का लिंक भेज देना।,whisper/HI0027.wav,normal/HI0027.wav
+HI0028,pilot,मोबाइल की बैटरी कितनी बची है?,whisper/HI0028.wav,normal/HI0028.wav
+HI0029,pilot,क्या तुमने प्रोजेक्ट की रिपोर्ट पढ़ी?,whisper/HI0029.wav,normal/HI0029.wav
+HI0030,pilot,"इंटरनेट बंद है, फिर भी रिकॉर्डिंग चल रही है।",whisper/HI0030.wav,normal/HI0030.wav
+HI0031,pilot,"अरे वाह, तुम जीत गए!",whisper/HI0031.wav,normal/HI0031.wav
+HI0032,pilot,"रुको, अभी सड़क पार मत करो।",whisper/HI0032.wav,normal/HI0032.wav
+HI0033,pilot,"हाँ, बिल्कुल।",whisper/HI0033.wav,normal/HI0033.wav
+HI0034,pilot,मुझे नहीं पता।,whisper/HI0034.wav,normal/HI0034.wav
+HI0035,pilot,क्यों?,whisper/HI0035.wav,normal/HI0035.wav
+HI0036,pilot,शायद कल बारिश हो।,whisper/HI0036.wav,normal/HI0036.wav
+HI0037,pilot,मुझे लगा था कि तुम पहले ही निकल चुके हो।,whisper/HI0037.wav,normal/HI0037.wav
+HI0038,pilot,"जब धूप थोड़ी कम हो जाएगी, तब हम मैदान में खेलेंगे।",whisper/HI0038.wav,normal/HI0038.wav
+HI0039,pilot,अगर दुकान खुली हो तो एक नीली कलम ले आना।,whisper/HI0039.wav,normal/HI0039.wav
+HI0040,pilot,"जिस लड़के ने कल कविता सुनाई थी, वह मेरा दोस्त है।",whisper/HI0040.wav,normal/HI0040.wav
+HI0041,pilot,भैया ने भूरी भैंस को चारा दिया।,whisper/HI0041.wav,normal/HI0041.wav
+HI0042,pilot,थाली में दाल और चावल रखे हैं।,whisper/HI0042.wav,normal/HI0042.wav
+HI0043,pilot,ढोल की आवाज़ दूर तक सुनाई दी।,whisper/HI0043.wav,normal/HI0043.wav
+HI0044,pilot,पक्षियों का झुंड पहाड़ों की ओर उड़ गया।,whisper/HI0044.wav,normal/HI0044.wav
+HI0045,pilot,माँ ने हँसकर मेरी बात टाल दी।,whisper/HI0045.wav,normal/HI0045.wav
+HI0046,pilot,टूटी हुई कुर्सी ठीक हो गई क्या?,whisper/HI0046.wav,normal/HI0046.wav
+HI0047,pilot,कृपया प्रश्न का उत्तर अपने शब्दों में दीजिए।,whisper/HI0047.wav,normal/HI0047.wav
+HI0048,pilot,मुझे चाय में चीनी कम पसंद है।,whisper/HI0048.wav,normal/HI0048.wav
+HI0049,pilot,दाएँ मुड़ते ही एक छोटा पुल दिखाई देगा।,whisper/HI0049.wav,normal/HI0049.wav
+HI0050,pilot,"रात भर बारिश होती रही, फिर सुबह अचानक आसमान साफ़ हो गया।",whisper/HI0050.wav,normal/HI0050.wav
+HI0051,time,आज कार्यक्रम दोपहर एक बजे शुरू होगा।,whisper/HI0051.wav,normal/HI0051.wav
+HI0052,time,मैंने सुबह साढ़े सात बजे का अलार्म लगाया है।,whisper/HI0052.wav,normal/HI0052.wav
+HI0053,objects,बोतल को सँभाल कर रखना।,whisper/HI0053.wav,normal/HI0053.wav
+HI0054,objects,वह कैंची मुझे दे दो।,whisper/HI0054.wav,normal/HI0054.wav
+HI0055,time,बस दोपहर बारह बजे यहाँ से चलेगी।,whisper/HI0055.wav,normal/HI0055.wav
+HI0056,time,आज कार्यक्रम सुबह छह बजे शुरू होगा।,whisper/HI0056.wav,normal/HI0056.wav
+HI0057,conversation,मुझे दीपक से कुछ पूछना है।,whisper/HI0057.wav,normal/HI0057.wav
+HI0058,conversation,कल नीलम ने पहली बार साइकिल चलाई।,whisper/HI0058.wav,normal/HI0058.wav
+HI0059,conversation,राहुल ने मुझे एक कहानी सुनाई।,whisper/HI0059.wav,normal/HI0059.wav
+HI0060,study,हमने आज अर्थशास्त्र के तीन सवाल हल किए।,whisper/HI0060.wav,normal/HI0060.wav
+HI0061,travel,गया से लौटने में कितना समय लगेगा?,whisper/HI0061.wav,normal/HI0061.wav
+HI0062,travel,हम कल सुबह पटना के लिए निकलेंगे।,whisper/HI0062.wav,normal/HI0062.wav
+HI0063,study,आज रसायन विज्ञान की कक्षा नहीं होगी।,whisper/HI0063.wav,normal/HI0063.wav
+HI0064,travel,हम कल सुबह मुंबई के लिए निकलेंगे।,whisper/HI0064.wav,normal/HI0064.wav
+HI0065,study,पर्यावरण अध्ययन का पहला अध्याय पढ़ लो।,whisper/HI0065.wav,normal/HI0065.wav
+HI0066,time,आज कार्यक्रम सुबह ग्यारह बजे शुरू होगा।,whisper/HI0066.wav,normal/HI0066.wav
+HI0067,travel,मेरा दोस्त अभी दिल्ली में है।,whisper/HI0067.wav,normal/HI0067.wav
+HI0068,study,संगीत का पहला अध्याय पढ़ लो।,whisper/HI0068.wav,normal/HI0068.wav
+HI0069,study,सांख्यिकी का पहला अध्याय पढ़ लो।,whisper/HI0069.wav,normal/HI0069.wav
+HI0070,objects,तुम्हें यह कॉपी कहाँ मिली?,whisper/HI0070.wav,normal/HI0070.wav
+HI0071,time,मैंने दोपहर ढाई बजे का अलार्म लगाया है।,whisper/HI0071.wav,normal/HI0071.wav
+HI0072,time,सुबह नौ बजे से पहले मुझे याद दिला देना।,whisper/HI0072.wav,normal/HI0072.wav
+HI0073,objects,यह डायरी किसकी है?,whisper/HI0073.wav,normal/HI0073.wav
+HI0074,study,अगले हफ़्ते संस्कृत की परीक्षा है।,whisper/HI0074.wav,normal/HI0074.wav
+HI0075,conversation,ज्योति के पास मेरी किताब है।,whisper/HI0075.wav,normal/HI0075.wav
+HI0076,objects,मैं अपनी डायरी घर पर भूल गया।,whisper/HI0076.wav,normal/HI0076.wav
+HI0077,objects,यह कमीज़ किसकी है?,whisper/HI0077.wav,normal/HI0077.wav
+HI0078,study,मुझे भूगोल की एक अच्छी किताब चाहिए।,whisper/HI0078.wav,normal/HI0078.wav
+HI0079,conversation,क्या तुमने गौरी को बुलाया था?,whisper/HI0079.wav,normal/HI0079.wav
+HI0080,travel,क्या आप कभी गया गए हैं?,whisper/HI0080.wav,normal/HI0080.wav
+HI0081,time,आज कार्यक्रम दोपहर बारह बजे शुरू होगा।,whisper/HI0081.wav,normal/HI0081.wav
+HI0082,time,दोपहर बारह बजे से पहले मुझे याद दिला देना।,whisper/HI0082.wav,normal/HI0082.wav
+HI0083,time,मैंने सुबह दस बजे का अलार्म लगाया है।,whisper/HI0083.wav,normal/HI0083.wav
+HI0084,time,शाम साढ़े छह बजे से पहले मुझे याद दिला देना।,whisper/HI0084.wav,normal/HI0084.wav
+HI0085,study,क्या तुम्हें भौतिकी पसंद है?,whisper/HI0085.wav,normal/HI0085.wav
+HI0086,travel,दिल्ली पहुँचते ही मुझे फ़ोन करना।,whisper/HI0086.wav,normal/HI0086.wav
+HI0087,objects,कैंची को सँभाल कर रखना।,whisper/HI0087.wav,normal/HI0087.wav
+HI0088,conversation,ज्योति ने मुझे एक कहानी सुनाई।,whisper/HI0088.wav,normal/HI0088.wav
+HI0089,travel,क्या आप कभी अपने गाँव गए हैं?,whisper/HI0089.wav,normal/HI0089.wav
+HI0090,objects,थाली को सँभाल कर रखना।,whisper/HI0090.wav,normal/HI0090.wav
+HI0091,study,मुझे पर्यावरण अध्ययन की एक अच्छी किताब चाहिए।,whisper/HI0091.wav,normal/HI0091.wav
+HI0092,study,क्या तुम्हें अर्थशास्त्र पसंद है?,whisper/HI0092.wav,normal/HI0092.wav
+HI0093,conversation,मुझे ऋतु से कुछ पूछना है।,whisper/HI0093.wav,normal/HI0093.wav
+HI0094,travel,मेरा दोस्त अभी पटना में है।,whisper/HI0094.wav,normal/HI0094.wav
+HI0095,time,आज कार्यक्रम शाम सात बजे शुरू होगा।,whisper/HI0095.wav,normal/HI0095.wav
+HI0096,time,शाम सात बजे तक इंतज़ार कर लेना।,whisper/HI0096.wav,normal/HI0096.wav
+HI0097,time,मैंने सुबह नौ बजे का अलार्म लगाया है।,whisper/HI0097.wav,normal/HI0097.wav
+HI0098,travel,अपने गाँव जाने का सबसे आसान रास्ता कौन सा है?,whisper/HI0098.wav,normal/HI0098.wav
+HI0099,time,क्या हम दोपहर एक बजे मिल सकते हैं?,whisper/HI0099.wav,normal/HI0099.wav
+HI0100,time,आज कार्यक्रम दोपहर ढाई बजे शुरू होगा।,whisper/HI0100.wav,normal/HI0100.wav
+HI0101,travel,क्या आप कभी कोलकाता गए हैं?,whisper/HI0101.wav,normal/HI0101.wav
+HI0102,study,हमने आज रसायन विज्ञान के तीन सवाल हल किए।,whisper/HI0102.wav,normal/HI0102.wav
+HI0103,study,हमने आज कंप्यूटर विज्ञान के तीन सवाल हल किए।,whisper/HI0103.wav,normal/HI0103.wav
+HI0104,time,क्या हम सुबह आठ बजे मिल सकते हैं?,whisper/HI0104.wav,normal/HI0104.wav
+HI0105,time,बस दोपहर दो बजे यहाँ से चलेगी।,whisper/HI0105.wav,normal/HI0105.wav
+HI0106,study,मुझे संस्कृत की एक अच्छी किताब चाहिए।,whisper/HI0106.wav,normal/HI0106.wav
+HI0107,study,आज विज्ञान की कक्षा नहीं होगी।,whisper/HI0107.wav,normal/HI0107.wav
+HI0108,travel,अपने गाँव पहुँचते ही मुझे फ़ोन करना।,whisper/HI0108.wav,normal/HI0108.wav
+HI0109,study,हमने आज सांख्यिकी के तीन सवाल हल किए।,whisper/HI0109.wav,normal/HI0109.wav
+HI0110,objects,यह चिट्ठी किसकी है?,whisper/HI0110.wav,normal/HI0110.wav
+HI0111,conversation,कल ज्योति ने पहली बार साइकिल चलाई।,whisper/HI0111.wav,normal/HI0111.wav
+HI0112,study,अगले हफ़्ते कंप्यूटर विज्ञान की परीक्षा है।,whisper/HI0112.wav,normal/HI0112.wav
+HI0113,travel,मेरा दोस्त अभी लखनऊ में है।,whisper/HI0113.wav,normal/HI0113.wav
+HI0114,study,अगले हफ़्ते अंग्रेज़ी की परीक्षा है।,whisper/HI0114.wav,normal/HI0114.wav
+HI0115,study,आज जीव विज्ञान की कक्षा नहीं होगी।,whisper/HI0115.wav,normal/HI0115.wav
+HI0116,objects,वह टोपी मुझे दे दो।,whisper/HI0116.wav,normal/HI0116.wav
+HI0117,travel,दूसरे शहर जाने का सबसे आसान रास्ता कौन सा है?,whisper/HI0117.wav,normal/HI0117.wav
+HI0118,time,मैंने शाम चार बजे का अलार्म लगाया है।,whisper/HI0118.wav,normal/HI0118.wav
+HI0119,time,आज कार्यक्रम शाम चार बजे शुरू होगा।,whisper/HI0119.wav,normal/HI0119.wav
+HI0120,travel,क्या आप कभी दिल्ली गए हैं?,whisper/HI0120.wav,normal/HI0120.wav
+HI0121,objects,वह किताब मुझे दे दो।,whisper/HI0121.wav,normal/HI0121.wav
+HI0122,study,हमने आज अंग्रेज़ी के तीन सवाल हल किए।,whisper/HI0122.wav,normal/HI0122.wav
+HI0123,time,सुबह नौ बजे तक इंतज़ार कर लेना।,whisper/HI0123.wav,normal/HI0123.wav
+HI0124,travel,गया जाने का सबसे आसान रास्ता कौन सा है?,whisper/HI0124.wav,normal/HI0124.wav
+HI0125,objects,मेरी पेंसिल कहाँ है?,whisper/HI0125.wav,normal/HI0125.wav
+HI0126,conversation,रवि के पास मेरी किताब है।,whisper/HI0126.wav,normal/HI0126.wav
+HI0127,study,क्या तुम्हें सांख्यिकी पसंद है?,whisper/HI0127.wav,normal/HI0127.wav
+HI0128,conversation,मुझे सोनू से कुछ पूछना है।,whisper/HI0128.wav,normal/HI0128.wav
+HI0129,time,आज कार्यक्रम शाम साढ़े छह बजे शुरू होगा।,whisper/HI0129.wav,normal/HI0129.wav
+HI0130,travel,मेरा दोस्त अभी अपने गाँव में है।,whisper/HI0130.wav,normal/HI0130.wav
+HI0131,conversation,कल नाज़िया ने पहली बार साइकिल चलाई।,whisper/HI0131.wav,normal/HI0131.wav
+HI0132,conversation,क्या तुमने अमन को बुलाया था?,whisper/HI0132.wav,normal/HI0132.wav
+HI0133,study,आज अंग्रेज़ी की कक्षा नहीं होगी।,whisper/HI0133.wav,normal/HI0133.wav
+HI0134,time,सुबह साढ़े सात बजे से पहले मुझे याद दिला देना।,whisper/HI0134.wav,normal/HI0134.wav
+HI0135,time,आज कार्यक्रम सुबह आठ बजे शुरू होगा।,whisper/HI0135.wav,normal/HI0135.wav
+HI0136,time,क्या हम शाम सात बजे मिल सकते हैं?,whisper/HI0136.wav,normal/HI0136.wav
+HI0137,conversation,मुझे नीलम से कुछ पूछना है।,whisper/HI0137.wav,normal/HI0137.wav
+HI0138,objects,वह चादर मुझे दे दो।,whisper/HI0138.wav,normal/HI0138.wav
+HI0139,travel,गया पहुँचते ही मुझे फ़ोन करना।,whisper/HI0139.wav,normal/HI0139.wav
+HI0140,conversation,मुझे गौरी से कुछ पूछना है।,whisper/HI0140.wav,normal/HI0140.wav
+HI0141,study,क्या तुम्हें गणित पसंद है?,whisper/HI0141.wav,normal/HI0141.wav
+HI0142,travel,राँची जाने का सबसे आसान रास्ता कौन सा है?,whisper/HI0142.wav,normal/HI0142.wav
+HI0143,time,क्या हम शाम चार बजे मिल सकते हैं?,whisper/HI0143.wav,normal/HI0143.wav
+HI0144,time,शाम चार बजे तक इंतज़ार कर लेना।,whisper/HI0144.wav,normal/HI0144.wav
+HI0145,conversation,ज़ोया ने मुझे एक कहानी सुनाई।,whisper/HI0145.wav,normal/HI0145.wav
+HI0146,conversation,राहुल के पास मेरी किताब है।,whisper/HI0146.wav,normal/HI0146.wav
+HI0147,objects,वह थाली मुझे दे दो।,whisper/HI0147.wav,normal/HI0147.wav
+HI0148,time,शाम सात बजे से पहले मुझे याद दिला देना।,whisper/HI0148.wav,normal/HI0148.wav
+HI0149,study,हमने आज विज्ञान के तीन सवाल हल किए।,whisper/HI0149.wav,normal/HI0149.wav
+HI0150,travel,कोलकाता से लौटने में कितना समय लगेगा?,whisper/HI0150.wav,normal/HI0150.wav
+HI0151,conversation,शिवम के पास मेरी किताब है।,whisper/HI0151.wav,normal/HI0151.wav
+HI0152,study,संस्कृत का पहला अध्याय पढ़ लो।,whisper/HI0152.wav,normal/HI0152.wav
+HI0153,study,मुझे अर्थशास्त्र की एक अच्छी किताब चाहिए।,whisper/HI0153.wav,normal/HI0153.wav
+HI0154,time,क्या हम सुबह दस बजे मिल सकते हैं?,whisper/HI0154.wav,normal/HI0154.wav
+HI0155,conversation,क्या तुमने दीपक को बुलाया था?,whisper/HI0155.wav,normal/HI0155.wav
+HI0156,study,मुझे विज्ञान की एक अच्छी किताब चाहिए।,whisper/HI0156.wav,normal/HI0156.wav
+HI0157,time,बस सुबह दस बजे यहाँ से चलेगी।,whisper/HI0157.wav,normal/HI0157.wav
+HI0158,objects,वह बोतल मुझे दे दो।,whisper/HI0158.wav,normal/HI0158.wav
+HI0159,time,मैंने सुबह आठ बजे का अलार्म लगाया है।,whisper/HI0159.wav,normal/HI0159.wav
+HI0160,objects,मैं अपनी चिट्ठी घर पर भूल गया।,whisper/HI0160.wav,normal/HI0160.wav
+HI0161,objects,मैं अपनी चाबी घर पर भूल गया।,whisper/HI0161.wav,normal/HI0161.wav
+HI0162,time,मैंने शाम सात बजे का अलार्म लगाया है।,whisper/HI0162.wav,normal/HI0162.wav
+HI0163,conversation,क्या तुमने आरव को बुलाया था?,whisper/HI0163.wav,normal/HI0163.wav
+HI0164,time,सुबह छह बजे से पहले मुझे याद दिला देना।,whisper/HI0164.wav,normal/HI0164.wav
+HI0165,objects,वह घड़ी मुझे दे दो।,whisper/HI0165.wav,normal/HI0165.wav
+HI0166,travel,मेरा दोस्त अभी गया में है।,whisper/HI0166.wav,normal/HI0166.wav
+HI0167,conversation,मुझे नाज़िया से कुछ पूछना है।,whisper/HI0167.wav,normal/HI0167.wav
+HI0168,study,अगले हफ़्ते पर्यावरण अध्ययन की परीक्षा है।,whisper/HI0168.wav,normal/HI0168.wav
+HI0169,travel,कानपुर पहुँचते ही मुझे फ़ोन करना।,whisper/HI0169.wav,normal/HI0169.wav
+HI0170,objects,यह घड़ी किसकी है?,whisper/HI0170.wav,normal/HI0170.wav
+HI0171,conversation,अंजलि को कौन सा रंग पसंद है?,whisper/HI0171.wav,normal/HI0171.wav
+HI0172,travel,दूसरे शहर पहुँचते ही मुझे फ़ोन करना।,whisper/HI0172.wav,normal/HI0172.wav
+HI0173,objects,मेरी चाबी कहाँ है?,whisper/HI0173.wav,normal/HI0173.wav
+HI0174,objects,मैं अपनी थाली घर पर भूल गया।,whisper/HI0174.wav,normal/HI0174.wav
+HI0175,study,हिंदी का पहला अध्याय पढ़ लो।,whisper/HI0175.wav,normal/HI0175.wav
+HI0176,time,मैंने दोपहर दो बजे का अलार्म लगाया है।,whisper/HI0176.wav,normal/HI0176.wav
+HI0177,study,मुझे इतिहास की एक अच्छी किताब चाहिए।,whisper/HI0177.wav,normal/HI0177.wav
+HI0178,objects,यह पेंसिल किसकी है?,whisper/HI0178.wav,normal/HI0178.wav
+HI0179,time,आज कार्यक्रम दोपहर दो बजे शुरू होगा।,whisper/HI0179.wav,normal/HI0179.wav
+HI0180,travel,मुंबई जाने का सबसे आसान रास्ता कौन सा है?,whisper/HI0180.wav,normal/HI0180.wav
+HI0181,conversation,सीमा ने मुझे एक कहानी सुनाई।,whisper/HI0181.wav,normal/HI0181.wav
+HI0182,study,भौतिकी का पहला अध्याय पढ़ लो।,whisper/HI0182.wav,normal/HI0182.wav
+HI0183,objects,मैं अपनी कैंची घर पर भूल गया।,whisper/HI0183.wav,normal/HI0183.wav
+HI0184,time,बस शाम सात बजे यहाँ से चलेगी।,whisper/HI0184.wav,normal/HI0184.wav
+HI0185,travel,पटना पहुँचते ही मुझे फ़ोन करना।,whisper/HI0185.wav,normal/HI0185.wav
+HI0186,conversation,अंजलि के पास मेरी किताब है।,whisper/HI0186.wav,normal/HI0186.wav
+HI0187,objects,यह कैंची किसकी है?,whisper/HI0187.wav,normal/HI0187.wav
+HI0188,objects,तुम्हें यह टॉर्च कहाँ मिली?,whisper/HI0188.wav,normal/HI0188.wav
+HI0189,study,क्या तुम्हें हिंदी पसंद है?,whisper/HI0189.wav,normal/HI0189.wav
+HI0190,conversation,कल दीपक ने पहली बार साइकिल चलाई।,whisper/HI0190.wav,normal/HI0190.wav
+HI0191,objects,मेरी कमीज़ कहाँ है?,whisper/HI0191.wav,normal/HI0191.wav
+HI0192,conversation,दीपक ने मुझे एक कहानी सुनाई।,whisper/HI0192.wav,normal/HI0192.wav
+HI0193,study,क्या तुम्हें कंप्यूटर विज्ञान पसंद है?,whisper/HI0193.wav,normal/HI0193.wav
+HI0194,conversation,सीमा को कौन सा रंग पसंद है?,whisper/HI0194.wav,normal/HI0194.wav
+HI0195,study,आज इतिहास की कक्षा नहीं होगी।,whisper/HI0195.wav,normal/HI0195.wav
+HI0196,travel,हम कल सुबह भोपाल के लिए निकलेंगे।,whisper/HI0196.wav,normal/HI0196.wav
+HI0197,travel,मेरा दोस्त अभी बनारस में है।,whisper/HI0197.wav,normal/HI0197.wav
+HI0198,conversation,मुझे आरव से कुछ पूछना है।,whisper/HI0198.wav,normal/HI0198.wav
+HI0199,conversation,अमन ने मुझे एक कहानी सुनाई।,whisper/HI0199.wav,normal/HI0199.wav
+HI0200,study,मुझे सांख्यिकी की एक अच्छी किताब चाहिए।,whisper/HI0200.wav,normal/HI0200.wav
+HI0201,time,आज कार्यक्रम सुबह साढ़े सात बजे शुरू होगा।,whisper/HI0201.wav,normal/HI0201.wav
+HI0202,travel,मेरा दोस्त अभी राँची में है।,whisper/HI0202.wav,normal/HI0202.wav
+HI0203,objects,मेरी बोतल कहाँ है?,whisper/HI0203.wav,normal/HI0203.wav
+HI0204,objects,वह डायरी मुझे दे दो।,whisper/HI0204.wav,normal/HI0204.wav
+HI0205,travel,भोपाल पहुँचते ही मुझे फ़ोन करना।,whisper/HI0205.wav,normal/HI0205.wav
+HI0206,time,आज कार्यक्रम शाम पाँच बजे शुरू होगा।,whisper/HI0206.wav,normal/HI0206.wav
+HI0207,objects,तुम्हें यह घड़ी कहाँ मिली?,whisper/HI0207.wav,normal/HI0207.wav
+HI0208,time,बस सुबह साढ़े सात बजे यहाँ से चलेगी।,whisper/HI0208.wav,normal/HI0208.wav
+HI0209,study,हमने आज पर्यावरण अध्ययन के तीन सवाल हल किए।,whisper/HI0209.wav,normal/HI0209.wav
+HI0210,study,आज भूगोल की कक्षा नहीं होगी।,whisper/HI0210.wav,normal/HI0210.wav
+HI0211,objects,कॉपी को सँभाल कर रखना।,whisper/HI0211.wav,normal/HI0211.wav
+HI0212,study,गणित का पहला अध्याय पढ़ लो।,whisper/HI0212.wav,normal/HI0212.wav
+HI0213,conversation,मुझे राहुल से कुछ पूछना है।,whisper/HI0213.wav,normal/HI0213.wav
+HI0214,conversation,अमन को कौन सा रंग पसंद है?,whisper/HI0214.wav,normal/HI0214.wav
+HI0215,time,बस शाम पाँच बजे यहाँ से चलेगी।,whisper/HI0215.wav,normal/HI0215.wav
+HI0216,study,मुझे अंग्रेज़ी की एक अच्छी किताब चाहिए।,whisper/HI0216.wav,normal/HI0216.wav
+HI0217,conversation,क्या तुमने अंजलि को बुलाया था?,whisper/HI0217.wav,normal/HI0217.wav
+HI0218,objects,यह बोतल किसकी है?,whisper/HI0218.wav,normal/HI0218.wav
+HI0219,travel,क्या आप कभी जयपुर गए हैं?,whisper/HI0219.wav,normal/HI0219.wav
+HI0220,conversation,सीमा के पास मेरी किताब है।,whisper/HI0220.wav,normal/HI0220.wav
+HI0221,study,अगले हफ़्ते इतिहास की परीक्षा है।,whisper/HI0221.wav,normal/HI0221.wav
+HI0222,conversation,गौरी ने मुझे एक कहानी सुनाई।,whisper/HI0222.wav,normal/HI0222.wav
+HI0223,conversation,क्या तुमने ज्योति को बुलाया था?,whisper/HI0223.wav,normal/HI0223.wav
+HI0224,objects,मैं अपनी टॉर्च घर पर भूल गया।,whisper/HI0224.wav,normal/HI0224.wav
+HI0225,conversation,ऋतु को कौन सा रंग पसंद है?,whisper/HI0225.wav,normal/HI0225.wav
+HI0226,travel,मुज़फ़्फ़रपुर से लौटने में कितना समय लगेगा?,whisper/HI0226.wav,normal/HI0226.wav
+HI0227,study,मुझे कंप्यूटर विज्ञान की एक अच्छी किताब चाहिए।,whisper/HI0227.wav,normal/HI0227.wav
+HI0228,study,क्या तुम्हें भूगोल पसंद है?,whisper/HI0228.wav,normal/HI0228.wav
+HI0229,conversation,क्या तुमने सोनू को बुलाया था?,whisper/HI0229.wav,normal/HI0229.wav
+HI0230,conversation,कल अंजलि ने पहली बार साइकिल चलाई।,whisper/HI0230.wav,normal/HI0230.wav
+HI0231,conversation,मुझे अमन से कुछ पूछना है।,whisper/HI0231.wav,normal/HI0231.wav
+HI0232,conversation,आरव ने मुझे एक कहानी सुनाई।,whisper/HI0232.wav,normal/HI0232.wav
+HI0233,time,सुबह ग्यारह बजे तक इंतज़ार कर लेना।,whisper/HI0233.wav,normal/HI0233.wav
+HI0234,travel,कानपुर से लौटने में कितना समय लगेगा?,whisper/HI0234.wav,normal/HI0234.wav
+HI0235,study,हमने आज हिंदी के तीन सवाल हल किए।,whisper/HI0235.wav,normal/HI0235.wav
+HI0236,travel,हम कल सुबह दिल्ली के लिए निकलेंगे।,whisper/HI0236.wav,normal/HI0236.wav
+HI0237,conversation,ऋतु के पास मेरी किताब है।,whisper/HI0237.wav,normal/HI0237.wav
+HI0238,objects,मैं अपनी टोपी घर पर भूल गया।,whisper/HI0238.wav,normal/HI0238.wav
+HI0239,conversation,कल ऋतु ने पहली बार साइकिल चलाई।,whisper/HI0239.wav,normal/HI0239.wav
+HI0240,study,हमने आज संस्कृत के तीन सवाल हल किए।,whisper/HI0240.wav,normal/HI0240.wav
+HI0241,travel,मेरा दोस्त अभी मुंबई में है।,whisper/HI0241.wav,normal/HI0241.wav
+HI0242,conversation,मुझे शिवम से कुछ पूछना है।,whisper/HI0242.wav,normal/HI0242.wav
+HI0243,time,सुबह आठ बजे तक इंतज़ार कर लेना।,whisper/HI0243.wav,normal/HI0243.wav
+HI0244,travel,हम कल सुबह कोलकाता के लिए निकलेंगे।,whisper/HI0244.wav,normal/HI0244.wav
+HI0245,study,इतिहास का पहला अध्याय पढ़ लो।,whisper/HI0245.wav,normal/HI0245.wav
+HI0246,conversation,नीलम ने मुझे एक कहानी सुनाई।,whisper/HI0246.wav,normal/HI0246.wav
+HI0247,time,शाम पाँच बजे तक इंतज़ार कर लेना।,whisper/HI0247.wav,normal/HI0247.wav
+HI0248,study,अगले हफ़्ते रसायन विज्ञान की परीक्षा है।,whisper/HI0248.wav,normal/HI0248.wav
+HI0249,conversation,कल सोनू ने पहली बार साइकिल चलाई।,whisper/HI0249.wav,normal/HI0249.wav
+HI0250,objects,पेंसिल को सँभाल कर रखना।,whisper/HI0250.wav,normal/HI0250.wav
+HI0251,time,मैंने दोपहर बारह बजे का अलार्म लगाया है।,whisper/HI0251.wav,normal/HI0251.wav
+HI0252,conversation,क्या तुमने ज़ोया को बुलाया था?,whisper/HI0252.wav,normal/HI0252.wav
+HI0253,objects,तुम्हें यह कैंची कहाँ मिली?,whisper/HI0253.wav,normal/HI0253.wav
+HI0254,time,दोपहर एक बजे से पहले मुझे याद दिला देना।,whisper/HI0254.wav,normal/HI0254.wav
+HI0255,travel,मुंबई पहुँचते ही मुझे फ़ोन करना।,whisper/HI0255.wav,normal/HI0255.wav
+HI0256,objects,मेरी थाली कहाँ है?,whisper/HI0256.wav,normal/HI0256.wav
+HI0257,time,क्या हम सुबह छह बजे मिल सकते हैं?,whisper/HI0257.wav,normal/HI0257.wav
+HI0258,study,हमने आज जीव विज्ञान के तीन सवाल हल किए।,whisper/HI0258.wav,normal/HI0258.wav
+HI0259,objects,वह टॉर्च मुझे दे दो।,whisper/HI0259.wav,normal/HI0259.wav
+HI0260,conversation,मुझे ज्योति से कुछ पूछना है।,whisper/HI0260.wav,normal/HI0260.wav
+HI0261,objects,मेरी डायरी कहाँ है?,whisper/HI0261.wav,normal/HI0261.wav
+HI0262,time,रात आठ बजे से पहले मुझे याद दिला देना।,whisper/HI0262.wav,normal/HI0262.wav
+HI0263,study,अगले हफ़्ते अर्थशास्त्र की परीक्षा है।,whisper/HI0263.wav,normal/HI0263.wav
+HI0264,time,मैंने शाम साढ़े छह बजे का अलार्म लगाया है।,whisper/HI0264.wav,normal/HI0264.wav
+HI0265,travel,मेरा दोस्त अभी दूसरे शहर में है।,whisper/HI0265.wav,normal/HI0265.wav
+HI0266,study,क्या तुम्हें संस्कृत पसंद है?,whisper/HI0266.wav,normal/HI0266.wav
+HI0267,objects,यह चादर किसकी है?,whisper/HI0267.wav,normal/HI0267.wav
+HI0268,study,हमने आज भूगोल के तीन सवाल हल किए।,whisper/HI0268.wav,normal/HI0268.wav
+HI0269,time,क्या हम दोपहर दो बजे मिल सकते हैं?,whisper/HI0269.wav,normal/HI0269.wav
+HI0270,time,मैंने रात आठ बजे का अलार्म लगाया है।,whisper/HI0270.wav,normal/HI0270.wav
+HI0271,study,मुझे गणित की एक अच्छी किताब चाहिए।,whisper/HI0271.wav,normal/HI0271.wav
+HI0272,study,मुझे हिंदी की एक अच्छी किताब चाहिए।,whisper/HI0272.wav,normal/HI0272.wav
+HI0273,time,बस दोपहर एक बजे यहाँ से चलेगी।,whisper/HI0273.wav,normal/HI0273.wav
+HI0274,study,आज गणित की कक्षा नहीं होगी।,whisper/HI0274.wav,normal/HI0274.wav
+HI0275,travel,पटना से लौटने में कितना समय लगेगा?,whisper/HI0275.wav,normal/HI0275.wav
+HI0276,time,दोपहर एक बजे तक इंतज़ार कर लेना।,whisper/HI0276.wav,normal/HI0276.wav
+HI0277,objects,यह टोपी किसकी है?,whisper/HI0277.wav,normal/HI0277.wav
+HI0278,objects,मैं अपनी बोतल घर पर भूल गया।,whisper/HI0278.wav,normal/HI0278.wav
+HI0279,objects,तुम्हें यह चादर कहाँ मिली?,whisper/HI0279.wav,normal/HI0279.wav
+HI0280,conversation,कल गौरी ने पहली बार साइकिल चलाई।,whisper/HI0280.wav,normal/HI0280.wav
+HI0281,travel,हम कल सुबह कानपुर के लिए निकलेंगे।,whisper/HI0281.wav,normal/HI0281.wav
+HI0282,objects,वह चिट्ठी मुझे दे दो।,whisper/HI0282.wav,normal/HI0282.wav
+HI0283,travel,मुज़फ़्फ़रपुर पहुँचते ही मुझे फ़ोन करना।,whisper/HI0283.wav,normal/HI0283.wav
+HI0284,conversation,कल रवि ने पहली बार साइकिल चलाई।,whisper/HI0284.wav,normal/HI0284.wav
+HI0285,objects,मैं अपनी चादर घर पर भूल गया।,whisper/HI0285.wav,normal/HI0285.wav
+HI0286,conversation,नाज़िया को कौन सा रंग पसंद है?,whisper/HI0286.wav,normal/HI0286.wav
+HI0287,travel,राँची पहुँचते ही मुझे फ़ोन करना।,whisper/HI0287.wav,normal/HI0287.wav
+HI0288,travel,हम कल सुबह अपने गाँव के लिए निकलेंगे।,whisper/HI0288.wav,normal/HI0288.wav
+HI0289,study,अगले हफ़्ते संगीत की परीक्षा है।,whisper/HI0289.wav,normal/HI0289.wav
+HI0290,time,मैंने सुबह ग्यारह बजे का अलार्म लगाया है।,whisper/HI0290.wav,normal/HI0290.wav
+HI0291,study,अगले हफ़्ते भौतिकी की परीक्षा है।,whisper/HI0291.wav,normal/HI0291.wav
+HI0292,study,आज हिंदी की कक्षा नहीं होगी।,whisper/HI0292.wav,normal/HI0292.wav
+HI0293,study,क्या तुम्हें संगीत पसंद है?,whisper/HI0293.wav,normal/HI0293.wav
+HI0294,study,आज पर्यावरण अध्ययन की कक्षा नहीं होगी।,whisper/HI0294.wav,normal/HI0294.wav
+HI0295,objects,यह चाबी किसकी है?,whisper/HI0295.wav,normal/HI0295.wav
+HI0296,time,क्या हम सुबह ग्यारह बजे मिल सकते हैं?,whisper/HI0296.wav,normal/HI0296.wav
+HI0297,objects,तुम्हें यह किताब कहाँ मिली?,whisper/HI0297.wav,normal/HI0297.wav
+HI0298,time,शाम चार बजे से पहले मुझे याद दिला देना।,whisper/HI0298.wav,normal/HI0298.wav
+HI0299,travel,मेरा दोस्त अभी मुज़फ़्फ़रपुर में है।,whisper/HI0299.wav,normal/HI0299.wav
+HI0300,conversation,दीपक को कौन सा रंग पसंद है?,whisper/HI0300.wav,normal/HI0300.wav
+HI0301,study,मुझे संगीत की एक अच्छी किताब चाहिए।,whisper/HI0301.wav,normal/HI0301.wav
+HI0302,time,शाम साढ़े छह बजे तक इंतज़ार कर लेना।,whisper/HI0302.wav,normal/HI0302.wav
+HI0303,travel,क्या आप कभी बनारस गए हैं?,whisper/HI0303.wav,normal/HI0303.wav
+HI0304,study,हमने आज इतिहास के तीन सवाल हल किए।,whisper/HI0304.wav,normal/HI0304.wav
+HI0305,study,क्या तुम्हें रसायन विज्ञान पसंद है?,whisper/HI0305.wav,normal/HI0305.wav
+HI0306,study,मुझे भौतिकी की एक अच्छी किताब चाहिए।,whisper/HI0306.wav,normal/HI0306.wav
+HI0307,travel,बनारस जाने का सबसे आसान रास्ता कौन सा है?,whisper/HI0307.wav,normal/HI0307.wav
+HI0308,travel,हम कल सुबह गया के लिए निकलेंगे।,whisper/HI0308.wav,normal/HI0308.wav
+HI0309,conversation,रवि ने मुझे एक कहानी सुनाई।,whisper/HI0309.wav,normal/HI0309.wav
+HI0310,travel,जयपुर पहुँचते ही मुझे फ़ोन करना।,whisper/HI0310.wav,normal/HI0310.wav
+HI0311,objects,यह कॉपी किसकी है?,whisper/HI0311.wav,normal/HI0311.wav
+HI0312,travel,पटना जाने का सबसे आसान रास्ता कौन सा है?,whisper/HI0312.wav,normal/HI0312.wav
+HI0313,study,भूगोल का पहला अध्याय पढ़ लो।,whisper/HI0313.wav,normal/HI0313.wav
+HI0314,travel,क्या आप कभी लखनऊ गए हैं?,whisper/HI0314.wav,normal/HI0314.wav
+HI0315,objects,मैं अपनी कॉपी घर पर भूल गया।,whisper/HI0315.wav,normal/HI0315.wav
+HI0316,travel,क्या आप कभी मुंबई गए हैं?,whisper/HI0316.wav,normal/HI0316.wav
+HI0317,travel,अपने गाँव से लौटने में कितना समय लगेगा?,whisper/HI0317.wav,normal/HI0317.wav
+HI0318,conversation,मुझे अंजलि से कुछ पूछना है।,whisper/HI0318.wav,normal/HI0318.wav
+HI0319,time,सुबह आठ बजे से पहले मुझे याद दिला देना।,whisper/HI0319.wav,normal/HI0319.wav
+HI0320,travel,मेरा दोस्त अभी भागलपुर में है।,whisper/HI0320.wav,normal/HI0320.wav
+HI0321,time,क्या हम सुबह साढ़े सात बजे मिल सकते हैं?,whisper/HI0321.wav,normal/HI0321.wav
+HI0322,objects,मेरी कैंची कहाँ है?,whisper/HI0322.wav,normal/HI0322.wav
+HI0323,objects,कमीज़ को सँभाल कर रखना।,whisper/HI0323.wav,normal/HI0323.wav
+HI0324,conversation,सोनू ने मुझे एक कहानी सुनाई।,whisper/HI0324.wav,normal/HI0324.wav
+HI0325,travel,जयपुर से लौटने में कितना समय लगेगा?,whisper/HI0325.wav,normal/HI0325.wav
+HI0326,conversation,मुझे ज़ोया से कुछ पूछना है।,whisper/HI0326.wav,normal/HI0326.wav
+HI0327,conversation,ऋतु ने मुझे एक कहानी सुनाई।,whisper/HI0327.wav,normal/HI0327.wav
+HI0328,study,विज्ञान का पहला अध्याय पढ़ लो।,whisper/HI0328.wav,normal/HI0328.wav
+HI0329,objects,तुम्हें यह टोपी कहाँ मिली?,whisper/HI0329.wav,normal/HI0329.wav
+HI0330,objects,टॉर्च को सँभाल कर रखना।,whisper/HI0330.wav,normal/HI0330.wav
+HI0331,travel,लखनऊ पहुँचते ही मुझे फ़ोन करना।,whisper/HI0331.wav,normal/HI0331.wav
+HI0332,conversation,कल राहुल ने पहली बार साइकिल चलाई।,whisper/HI0332.wav,normal/HI0332.wav
+HI0333,travel,मेरा दोस्त अभी कोलकाता में है।,whisper/HI0333.wav,normal/HI0333.wav
+HI0334,time,क्या हम शाम साढ़े छह बजे मिल सकते हैं?,whisper/HI0334.wav,normal/HI0334.wav
+HI0335,conversation,मुझे रवि से कुछ पूछना है।,whisper/HI0335.wav,normal/HI0335.wav
+HI0336,objects,तुम्हें यह चाबी कहाँ मिली?,whisper/HI0336.wav,normal/HI0336.wav
+HI0337,objects,मैं अपनी पेंसिल घर पर भूल गया।,whisper/HI0337.wav,normal/HI0337.wav
+HI0338,travel,क्या आप कभी दूसरे शहर गए हैं?,whisper/HI0338.wav,normal/HI0338.wav
+HI0339,travel,क्या आप कभी पटना गए हैं?,whisper/HI0339.wav,normal/HI0339.wav
+HI0340,time,दोपहर ढाई बजे तक इंतज़ार कर लेना।,whisper/HI0340.wav,normal/HI0340.wav
+HI0341,time,मैंने दोपहर एक बजे का अलार्म लगाया है।,whisper/HI0341.wav,normal/HI0341.wav
+HI0342,time,बस सुबह छह बजे यहाँ से चलेगी।,whisper/HI0342.wav,normal/HI0342.wav
+HI0343,conversation,सोनू के पास मेरी किताब है।,whisper/HI0343.wav,normal/HI0343.wav
+HI0344,travel,दिल्ली जाने का सबसे आसान रास्ता कौन सा है?,whisper/HI0344.wav,normal/HI0344.wav
+HI0345,time,आज कार्यक्रम सुबह दस बजे शुरू होगा।,whisper/HI0345.wav,normal/HI0345.wav
+HI0346,objects,मेरी चादर कहाँ है?,whisper/HI0346.wav,normal/HI0346.wav
+HI0347,study,क्या तुम्हें अंग्रेज़ी पसंद है?,whisper/HI0347.wav,normal/HI0347.wav
+HI0348,time,सुबह छह बजे तक इंतज़ार कर लेना।,whisper/HI0348.wav,normal/HI0348.wav
+HI0349,travel,भोपाल जाने का सबसे आसान रास्ता कौन सा है?,whisper/HI0349.wav,normal/HI0349.wav
+HI0350,objects,वह पेंसिल मुझे दे दो।,whisper/HI0350.wav,normal/HI0350.wav
+HI0351,time,सुबह दस बजे से पहले मुझे याद दिला देना।,whisper/HI0351.wav,normal/HI0351.wav
+HI0352,conversation,अमन के पास मेरी किताब है।,whisper/HI0352.wav,normal/HI0352.wav
+HI0353,conversation,मुझे सीमा से कुछ पूछना है।,whisper/HI0353.wav,normal/HI0353.wav
+HI0354,conversation,आरव के पास मेरी किताब है।,whisper/HI0354.wav,normal/HI0354.wav
+HI0355,objects,वह कमीज़ मुझे दे दो।,whisper/HI0355.wav,normal/HI0355.wav
+HI0356,objects,तुम्हें यह कमीज़ कहाँ मिली?,whisper/HI0356.wav,normal/HI0356.wav
+HI0357,conversation,नीलम को कौन सा रंग पसंद है?,whisper/HI0357.wav,normal/HI0357.wav
+HI0358,travel,मेरा दोस्त अभी कानपुर में है।,whisper/HI0358.wav,normal/HI0358.wav
+HI0359,time,दोपहर दो बजे से पहले मुझे याद दिला देना।,whisper/HI0359.wav,normal/HI0359.wav
+HI0360,objects,मैं अपनी घड़ी घर पर भूल गया।,whisper/HI0360.wav,normal/HI0360.wav
+HI0361,conversation,क्या तुमने ऋतु को बुलाया था?,whisper/HI0361.wav,normal/HI0361.wav
+HI0362,study,हमने आज गणित के तीन सवाल हल किए।,whisper/HI0362.wav,normal/HI0362.wav
+HI0363,travel,हम कल सुबह मुज़फ़्फ़रपुर के लिए निकलेंगे।,whisper/HI0363.wav,normal/HI0363.wav
+HI0364,study,हमने आज भौतिकी के तीन सवाल हल किए।,whisper/HI0364.wav,normal/HI0364.wav
+HI0365,objects,वह कॉपी मुझे दे दो।,whisper/HI0365.wav,normal/HI0365.wav
+HI0366,conversation,ज़ोया के पास मेरी किताब है।,whisper/HI0366.wav,normal/HI0366.wav
+HI0367,study,क्या तुम्हें जीव विज्ञान पसंद है?,whisper/HI0367.wav,normal/HI0367.wav
+HI0368,time,दोपहर बारह बजे तक इंतज़ार कर लेना।,whisper/HI0368.wav,normal/HI0368.wav
+HI0369,travel,कानपुर जाने का सबसे आसान रास्ता कौन सा है?,whisper/HI0369.wav,normal/HI0369.wav
+HI0370,study,क्या तुम्हें इतिहास पसंद है?,whisper/HI0370.wav,normal/HI0370.wav
+HI0371,time,बस सुबह नौ बजे यहाँ से चलेगी।,whisper/HI0371.wav,normal/HI0371.wav
+HI0372,study,अगले हफ़्ते विज्ञान की परीक्षा है।,whisper/HI0372.wav,normal/HI0372.wav
+HI0373,conversation,नाज़िया ने मुझे एक कहानी सुनाई।,whisper/HI0373.wav,normal/HI0373.wav
+HI0374,travel,मुंबई से लौटने में कितना समय लगेगा?,whisper/HI0374.wav,normal/HI0374.wav
+HI0375,objects,मेरी टोपी कहाँ है?,whisper/HI0375.wav,normal/HI0375.wav
+HI0376,travel,क्या आप कभी मुज़फ़्फ़रपुर गए हैं?,whisper/HI0376.wav,normal/HI0376.wav
+HI0377,conversation,क्या तुमने सीमा को बुलाया था?,whisper/HI0377.wav,normal/HI0377.wav
+HI0378,conversation,गौरी के पास मेरी किताब है।,whisper/HI0378.wav,normal/HI0378.wav
+HI0379,travel,दिल्ली से लौटने में कितना समय लगेगा?,whisper/HI0379.wav,normal/HI0379.wav
+HI0380,time,बस रात आठ बजे यहाँ से चलेगी।,whisper/HI0380.wav,normal/HI0380.wav
+HI0381,conversation,कल अमन ने पहली बार साइकिल चलाई।,whisper/HI0381.wav,normal/HI0381.wav
+HI0382,time,क्या हम दोपहर ढाई बजे मिल सकते हैं?,whisper/HI0382.wav,normal/HI0382.wav
+HI0383,conversation,शिवम ने मुझे एक कहानी सुनाई।,whisper/HI0383.wav,normal/HI0383.wav
+HI0384,study,जीव विज्ञान का पहला अध्याय पढ़ लो।,whisper/HI0384.wav,normal/HI0384.wav
+HI0385,objects,यह थाली किसकी है?,whisper/HI0385.wav,normal/HI0385.wav
+HI0386,time,मैंने शाम पाँच बजे का अलार्म लगाया है।,whisper/HI0386.wav,normal/HI0386.wav
+HI0387,study,अगले हफ़्ते जीव विज्ञान की परीक्षा है।,whisper/HI0387.wav,normal/HI0387.wav
+HI0388,travel,भागलपुर पहुँचते ही मुझे फ़ोन करना।,whisper/HI0388.wav,normal/HI0388.wav
+HI0389,conversation,दीपक के पास मेरी किताब है।,whisper/HI0389.wav,normal/HI0389.wav
+HI0390,time,दोपहर दो बजे तक इंतज़ार कर लेना।,whisper/HI0390.wav,normal/HI0390.wav
+HI0391,travel,भोपाल से लौटने में कितना समय लगेगा?,whisper/HI0391.wav,normal/HI0391.wav
+HI0392,study,हमने आज संगीत के तीन सवाल हल किए।,whisper/HI0392.wav,normal/HI0392.wav
+HI0393,conversation,कल शिवम ने पहली बार साइकिल चलाई।,whisper/HI0393.wav,normal/HI0393.wav
+HI0394,objects,वह तस्वीर मुझे दे दो।,whisper/HI0394.wav,normal/HI0394.wav
+HI0395,study,क्या तुम्हें विज्ञान पसंद है?,whisper/HI0395.wav,normal/HI0395.wav
+HI0396,objects,चादर को सँभाल कर रखना।,whisper/HI0396.wav,normal/HI0396.wav
+HI0397,time,आज कार्यक्रम रात आठ बजे शुरू होगा।,whisper/HI0397.wav,normal/HI0397.wav
+HI0398,time,रात आठ बजे तक इंतज़ार कर लेना।,whisper/HI0398.wav,normal/HI0398.wav
+HI0399,study,अंग्रेज़ी का पहला अध्याय पढ़ लो।,whisper/HI0399.wav,normal/HI0399.wav
+HI0400,objects,मैं अपनी किताब घर पर भूल गया।,whisper/HI0400.wav,normal/HI0400.wav
+HI0401,study,अर्थशास्त्र का पहला अध्याय पढ़ लो।,whisper/HI0401.wav,normal/HI0401.wav
+HI0402,travel,बनारस पहुँचते ही मुझे फ़ोन करना।,whisper/HI0402.wav,normal/HI0402.wav
+HI0403,objects,मेरी कॉपी कहाँ है?,whisper/HI0403.wav,normal/HI0403.wav
+HI0404,travel,क्या आप कभी राँची गए हैं?,whisper/HI0404.wav,normal/HI0404.wav
+HI0405,conversation,कल आरव ने पहली बार साइकिल चलाई।,whisper/HI0405.wav,normal/HI0405.wav
+HI0406,conversation,सोनू को कौन सा रंग पसंद है?,whisper/HI0406.wav,normal/HI0406.wav
+HI0407,study,अगले हफ़्ते सांख्यिकी की परीक्षा है।,whisper/HI0407.wav,normal/HI0407.wav
+HI0408,study,आज भौतिकी की कक्षा नहीं होगी।,whisper/HI0408.wav,normal/HI0408.wav
+HI0409,travel,मुज़फ़्फ़रपुर जाने का सबसे आसान रास्ता कौन सा है?,whisper/HI0409.wav,normal/HI0409.wav
+HI0410,study,आज अर्थशास्त्र की कक्षा नहीं होगी।,whisper/HI0410.wav,normal/HI0410.wav
+HI0411,conversation,राहुल को कौन सा रंग पसंद है?,whisper/HI0411.wav,normal/HI0411.wav
+HI0412,study,रसायन विज्ञान का पहला अध्याय पढ़ लो।,whisper/HI0412.wav,normal/HI0412.wav
+HI0413,study,आज सांख्यिकी की कक्षा नहीं होगी।,whisper/HI0413.wav,normal/HI0413.wav
+HI0414,objects,मैं अपनी कमीज़ घर पर भूल गया।,whisper/HI0414.wav,normal/HI0414.wav
+HI0415,time,बस दोपहर ढाई बजे यहाँ से चलेगी।,whisper/HI0415.wav,normal/HI0415.wav
+HI0416,conversation,क्या तुमने शिवम को बुलाया था?,whisper/HI0416.wav,normal/HI0416.wav
+HI0417,time,क्या हम रात आठ बजे मिल सकते हैं?,whisper/HI0417.wav,normal/HI0417.wav
+HI0418,conversation,क्या तुमने नाज़िया को बुलाया था?,whisper/HI0418.wav,normal/HI0418.wav
+HI0419,conversation,ज्योति को कौन सा रंग पसंद है?,whisper/HI0419.wav,normal/HI0419.wav
+HI0420,study,अगले हफ़्ते हिंदी की परीक्षा है।,whisper/HI0420.wav,normal/HI0420.wav
+HI0421,objects,मेरी तस्वीर कहाँ है?,whisper/HI0421.wav,normal/HI0421.wav
+HI0422,travel,बनारस से लौटने में कितना समय लगेगा?,whisper/HI0422.wav,normal/HI0422.wav
+HI0423,time,सुबह ग्यारह बजे से पहले मुझे याद दिला देना।,whisper/HI0423.wav,normal/HI0423.wav
+HI0424,objects,तुम्हें यह पेंसिल कहाँ मिली?,whisper/HI0424.wav,normal/HI0424.wav
+HI0425,study,अगले हफ़्ते भूगोल की परीक्षा है।,whisper/HI0425.wav,normal/HI0425.wav
+HI0426,time,क्या हम दोपहर बारह बजे मिल सकते हैं?,whisper/HI0426.wav,normal/HI0426.wav
+HI0427,time,बस शाम चार बजे यहाँ से चलेगी।,whisper/HI0427.wav,normal/HI0427.wav
+HI0428,conversation,कल सीमा ने पहली बार साइकिल चलाई।,whisper/HI0428.wav,normal/HI0428.wav
+HI0429,conversation,शिवम को कौन सा रंग पसंद है?,whisper/HI0429.wav,normal/HI0429.wav
+HI0430,study,मुझे जीव विज्ञान की एक अच्छी किताब चाहिए।,whisper/HI0430.wav,normal/HI0430.wav
+HI0431,conversation,गौरी को कौन सा रंग पसंद है?,whisper/HI0431.wav,normal/HI0431.wav
+HI0432,time,शाम पाँच बजे से पहले मुझे याद दिला देना।,whisper/HI0432.wav,normal/HI0432.wav
+HI0433,conversation,नीलम के पास मेरी किताब है।,whisper/HI0433.wav,normal/HI0433.wav
+HI0434,objects,वह चाबी मुझे दे दो।,whisper/HI0434.wav,normal/HI0434.wav
+HI0435,objects,मेरी टॉर्च कहाँ है?,whisper/HI0435.wav,normal/HI0435.wav
+HI0436,conversation,नाज़िया के पास मेरी किताब है।,whisper/HI0436.wav,normal/HI0436.wav
+HI0437,time,बस सुबह आठ बजे यहाँ से चलेगी।,whisper/HI0437.wav,normal/HI0437.wav
+HI0438,objects,टोपी को सँभाल कर रखना।,whisper/HI0438.wav,normal/HI0438.wav
+HI0439,study,आज संगीत की कक्षा नहीं होगी।,whisper/HI0439.wav,normal/HI0439.wav
+HI0440,objects,मेरी किताब कहाँ है?,whisper/HI0440.wav,normal/HI0440.wav
+HI0441,travel,क्या आप कभी भागलपुर गए हैं?,whisper/HI0441.wav,normal/HI0441.wav
+HI0442,study,अगले हफ़्ते गणित की परीक्षा है।,whisper/HI0442.wav,normal/HI0442.wav
+HI0443,objects,घड़ी को सँभाल कर रखना।,whisper/HI0443.wav,normal/HI0443.wav
+HI0444,travel,हम कल सुबह जयपुर के लिए निकलेंगे।,whisper/HI0444.wav,normal/HI0444.wav
+HI0445,conversation,रवि को कौन सा रंग पसंद है?,whisper/HI0445.wav,normal/HI0445.wav
+HI0446,time,सुबह साढ़े सात बजे तक इंतज़ार कर लेना।,whisper/HI0446.wav,normal/HI0446.wav
+HI0447,objects,तुम्हें यह बोतल कहाँ मिली?,whisper/HI0447.wav,normal/HI0447.wav
+HI0448,study,मुझे रसायन विज्ञान की एक अच्छी किताब चाहिए।,whisper/HI0448.wav,normal/HI0448.wav
+HI0449,objects,तुम्हें यह तस्वीर कहाँ मिली?,whisper/HI0449.wav,normal/HI0449.wav
+HI0450,travel,मेरा दोस्त अभी जयपुर में है।,whisper/HI0450.wav,normal/HI0450.wav
+HI0451,time,मैंने सुबह छह बजे का अलार्म लगाया है।,whisper/HI0451.wav,normal/HI0451.wav
+HI0452,objects,यह टॉर्च किसकी है?,whisper/HI0452.wav,normal/HI0452.wav
+HI0453,objects,चिट्ठी को सँभाल कर रखना।,whisper/HI0453.wav,normal/HI0453.wav
+HI0454,time,क्या हम शाम पाँच बजे मिल सकते हैं?,whisper/HI0454.wav,normal/HI0454.wav
+HI0455,objects,किताब को सँभाल कर रखना।,whisper/HI0455.wav,normal/HI0455.wav
+HI0456,travel,कोलकाता जाने का सबसे आसान रास्ता कौन सा है?,whisper/HI0456.wav,normal/HI0456.wav
+HI0457,objects,मेरी घड़ी कहाँ है?,whisper/HI0457.wav,normal/HI0457.wav
+HI0458,travel,हम कल सुबह दूसरे शहर के लिए निकलेंगे।,whisper/HI0458.wav,normal/HI0458.wav
+HI0459,study,आज संस्कृत की कक्षा नहीं होगी।,whisper/HI0459.wav,normal/HI0459.wav
+HI0460,time,दोपहर ढाई बजे से पहले मुझे याद दिला देना।,whisper/HI0460.wav,normal/HI0460.wav
+HI0461,travel,क्या आप कभी कानपुर गए हैं?,whisper/HI0461.wav,normal/HI0461.wav
+HI0462,objects,तुम्हें यह चिट्ठी कहाँ मिली?,whisper/HI0462.wav,normal/HI0462.wav
+HI0463,travel,राँची से लौटने में कितना समय लगेगा?,whisper/HI0463.wav,normal/HI0463.wav
+HI0464,time,आज कार्यक्रम सुबह नौ बजे शुरू होगा।,whisper/HI0464.wav,normal/HI0464.wav
+HI0465,travel,हम कल सुबह लखनऊ के लिए निकलेंगे।,whisper/HI0465.wav,normal/HI0465.wav
+HI0466,conversation,कल ज़ोया ने पहली बार साइकिल चलाई।,whisper/HI0466.wav,normal/HI0466.wav
+HI0467,objects,मैं अपनी तस्वीर घर पर भूल गया।,whisper/HI0467.wav,normal/HI0467.wav
+HI0468,objects,यह तस्वीर किसकी है?,whisper/HI0468.wav,normal/HI0468.wav
+HI0469,travel,हम कल सुबह भागलपुर के लिए निकलेंगे।,whisper/HI0469.wav,normal/HI0469.wav
+HI0470,study,क्या तुम्हें पर्यावरण अध्ययन पसंद है?,whisper/HI0470.wav,normal/HI0470.wav
+HI0471,objects,तुम्हें यह डायरी कहाँ मिली?,whisper/HI0471.wav,normal/HI0471.wav
+HI0472,objects,डायरी को सँभाल कर रखना।,whisper/HI0472.wav,normal/HI0472.wav
+HI0473,time,सुबह दस बजे तक इंतज़ार कर लेना।,whisper/HI0473.wav,normal/HI0473.wav
+HI0474,travel,कोलकाता पहुँचते ही मुझे फ़ोन करना।,whisper/HI0474.wav,normal/HI0474.wav
+HI0475,objects,यह किताब किसकी है?,whisper/HI0475.wav,normal/HI0475.wav
+HI0476,study,कंप्यूटर विज्ञान का पहला अध्याय पढ़ लो।,whisper/HI0476.wav,normal/HI0476.wav
+HI0477,travel,भागलपुर जाने का सबसे आसान रास्ता कौन सा है?,whisper/HI0477.wav,normal/HI0477.wav
+HI0478,conversation,क्या तुमने नीलम को बुलाया था?,whisper/HI0478.wav,normal/HI0478.wav
+HI0479,objects,मेरी चिट्ठी कहाँ है?,whisper/HI0479.wav,normal/HI0479.wav
+HI0480,travel,मेरा दोस्त अभी भोपाल में है।,whisper/HI0480.wav,normal/HI0480.wav
+HI0481,time,बस सुबह ग्यारह बजे यहाँ से चलेगी।,whisper/HI0481.wav,normal/HI0481.wav
+HI0482,travel,भागलपुर से लौटने में कितना समय लगेगा?,whisper/HI0482.wav,normal/HI0482.wav
+HI0483,conversation,आरव को कौन सा रंग पसंद है?,whisper/HI0483.wav,normal/HI0483.wav
+HI0484,conversation,अंजलि ने मुझे एक कहानी सुनाई।,whisper/HI0484.wav,normal/HI0484.wav
+HI0485,travel,क्या आप कभी भोपाल गए हैं?,whisper/HI0485.wav,normal/HI0485.wav
+HI0486,travel,हम कल सुबह राँची के लिए निकलेंगे।,whisper/HI0486.wav,normal/HI0486.wav
+HI0487,time,क्या हम सुबह नौ बजे मिल सकते हैं?,whisper/HI0487.wav,normal/HI0487.wav
+HI0488,conversation,क्या तुमने राहुल को बुलाया था?,whisper/HI0488.wav,normal/HI0488.wav
+HI0489,travel,लखनऊ से लौटने में कितना समय लगेगा?,whisper/HI0489.wav,normal/HI0489.wav
+HI0490,objects,तस्वीर को सँभाल कर रखना।,whisper/HI0490.wav,normal/HI0490.wav
+HI0491,conversation,क्या तुमने रवि को बुलाया था?,whisper/HI0491.wav,normal/HI0491.wav
+HI0492,travel,जयपुर जाने का सबसे आसान रास्ता कौन सा है?,whisper/HI0492.wav,normal/HI0492.wav
+HI0493,objects,चाबी को सँभाल कर रखना।,whisper/HI0493.wav,normal/HI0493.wav
+HI0494,study,आज कंप्यूटर विज्ञान की कक्षा नहीं होगी।,whisper/HI0494.wav,normal/HI0494.wav
+HI0495,travel,हम कल सुबह बनारस के लिए निकलेंगे।,whisper/HI0495.wav,normal/HI0495.wav
+HI0496,travel,लखनऊ जाने का सबसे आसान रास्ता कौन सा है?,whisper/HI0496.wav,normal/HI0496.wav
+HI0497,objects,तुम्हें यह थाली कहाँ मिली?,whisper/HI0497.wav,normal/HI0497.wav
+HI0498,conversation,ज़ोया को कौन सा रंग पसंद है?,whisper/HI0498.wav,normal/HI0498.wav
+HI0499,travel,दूसरे शहर से लौटने में कितना समय लगेगा?,whisper/HI0499.wav,normal/HI0499.wav
+HI0500,time,बस शाम साढ़े छह बजे यहाँ से चलेगी।,whisper/HI0500.wav,normal/HI0500.wav

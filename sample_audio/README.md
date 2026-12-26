@@ -1,0 +1,1 @@
+The WAV is two seconds of synthetic resonant noise from tests.test_core.fixture with seed 5. It contains no human speech. Use it to check upload, conversion, analysis and download only. Never use it as training data or evidence of Hindi performance.

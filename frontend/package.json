@@ -1,0 +1,27 @@
+{
+  "name": "swarai",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite build --mode lite"
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "recharts": "^3.1.0",
+    "react-is": "^19.1.0",
+    "wavesurfer.js": "^7.9.0",
+    "react-dom": "^19.1.0",
+    "lucide-react": "^0.546.0",
+    "framer-motion": "^12.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@tailwindcss/vite": "^4.1.0",
+    "tailwindcss": "^4.1.0",
+    "vite": "^8.0.0",
+    "typescript": "^6.0.0"
+  }
+}

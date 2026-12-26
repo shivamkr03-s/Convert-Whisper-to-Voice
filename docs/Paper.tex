@@ -1,0 +1,45 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,url}
+\title{SwarAI: A Speaker-Disjoint Protocol for Low-Resource Hindi Whisper Reconstruction}
+\author{\IEEEauthorblockN{Shivam Kumar}\IEEEauthorblockA{B.Tech, Computer Science and Engineering (Data Science)}}
+\begin{document}
+\maketitle
+\begin{abstract}
+We describe a Hindi speech collection and conversion framework that separates acoustic reconstruction from text-based regeneration. A local recorder associates two speaking modes with each prompt. Three trainable mappings share alignment, pitch supervision and a fixed vocoder. We specify a held-out evaluation and report software verification only. A corpus of paired speech and listener judgments remain necessary for empirical comparison.
+\end{abstract}
+\begin{IEEEkeywords}
+whispered speech, Hindi, acoustic reconstruction, pitch estimation
+\end{IEEEkeywords}
+\section{Introduction}
+Whispering removes much of the periodic excitation that listeners use to hear pitch. Gain alone cannot restore that excitation. We investigate whether a supervised pitch representation can improve Hindi speech intelligibility beyond a recurrent baseline. We distinguish pronunciation, perceived identity and naturalness because a synthesized voice can convey the correct words with different speaker characteristics.
+\section{Related Work}
+Prior work studies multi-scale generators and cyclic mappings \cite{p1,p2}. Shared discrete units provide an alternative \cite{p3}. More recent research addresses timing mismatch with synthetic data, latent alignment or reverse conversion \cite{p4,p5,p6}. These methods motivate a controlled protocol with natural whispers from speakers absent from training.
+\section{Data Protocol}
+The supplied text resource contains 500 distinct prompts. Each participant contributes two renditions of an identical prompt. A local database records the consent time and recording condition. A unique key binds speaker and sentence. A second reviewer should check both renditions. Assignments occur at speaker level. With at least three speakers, the exporter reserves roughly ten percent each for validation and testing, with a minimum of one in each partition.
+\section{Method}
+A 16 kHz input yields standardized log-Mel features. A separate target transform follows the vocoder's 22.05 kHz convention. Dynamic time warping aligns sequences using normalized cepstral vectors. Each source frame receives the nearest mean target index on the optimal path.
+The baseline combines convolutions with bidirectional recurrence. The second variant uses Conformer blocks \cite{p7}. A third appends frozen WavLM features \cite{p8} and applies an affine transformation estimated from ECAPA embeddings \cite{p9}. A fixed HiFi-GAN reconstructs waveforms \cite{p10}.
+For valid frames $V$ and normally voiced frames $U$, the auxiliary prediction target is $\log(f_i/150)$ for $i \in U$. The model estimates a voicing probability and passes the probability-weighted pitch estimate to its decoder. Training minimizes
+\begin{equation}
+L=L_{\mathrm{mel}}+0.25L_{\Delta}+0.5L_{F0}+0.2L_{\mathrm{vuv}} .
+\end{equation}
+Absolute errors measure the Mel level, adjacent-frame change and log-frequency offset. The remaining term is binary cross entropy. Masks exclude padding. Only the normal take supplies pitch supervision.
+\section{Evaluation Protocol}
+Freeze the data manifest across methods. Evaluate errors on held-out speakers after selecting the epoch by validation loss. Report strict word and character errors, voiced-frame pitch RMSE, voicing errors and speaker cosine similarity. Use random-order listening tests to measure perceived identity and clarity. Include the unmodified whisper, gain control and natural reference. Compare each component against a run that removes it while holding the other settings fixed.
+\section{Implementation Results and Limitations}
+Eight software tests passed for the lightweight repository and signal path. A synthetic HTTP test returned 31,680 samples at 16 kHz. This short signal contains no linguistic material. No paired Hindi recordings, trained mapper scores or listener preferences were available. Bidirectional recurrence precludes a claim of causal inference. English pretraining and single-speaker vocoding introduce domain mismatch.
+\section{Conclusion}
+The protocol makes an empirical comparison possible after consented collection. The first decision should be whether normal-reference resynthesis retains Hindi pronunciation before investing in larger encoders.
+\begin{thebibliography}{10}
+\bibitem{p1} M. Patel et al., ``Novel Inception-GAN for Whispered-to-Normal Speech Conversion,'' SSW, 2019. \url{https://www.isca-archive.org/ssw_2019/patel19_ssw.html}
+\bibitem{p2} K. R. Gupta et al., ``MaskCycleGAN-based Whisper to Normal Speech Conversion,'' arXiv, 2024. \url{https://arxiv.org/abs/2408.14797}
+\bibitem{p3} J. Rekimoto, ``WESPER: Zero-shot and Realtime Whisper to Normal Voice Conversion for Whisper-based Speech Interactions,'' CHI, 2023. \url{https://arxiv.org/abs/2303.01639}
+\bibitem{p4} F. Ritter-Gutierrez et al., ``FlowW2N: Whispered-to-Normal Speech Conversion via Flow-Matching,'' arXiv preprint, 2026. \url{https://arxiv.org/abs/2603.04296}
+\bibitem{p5} D. Liu et al., ``WhisperVC: Decoupled Cross-Domain Alignment and Speech Generation for Low-Resource Whisper-to-Normal Conversion,'' Interspeech, 2026. \url{https://www.isca-archive.org/interspeech_2026/liu26o_interspeech.html}
+\bibitem{p6} Z. Fang et al., ``WhispEar: A Bidirectional Framework for Scaling Whispered Speech Conversion via Pseudo-Parallel Whisper Generation,'' Interspeech, 2026. \url{https://www.isca-archive.org/interspeech_2026/fang26b_interspeech.html}
+\bibitem{p7} A. Gulati et al., ``Conformer: Convolution-augmented Transformer for Speech Recognition,'' Interspeech, 2020. \url{https://arxiv.org/abs/2005.08100}
+\bibitem{p8} S. Chen et al., ``WavLM: Large-Scale Self-Supervised Pre-Training for Full Stack Speech Processing,'' arXiv, 2021. \url{https://arxiv.org/abs/2110.13900}
+\bibitem{p9} B. Desplanques, J. Thienpondt and K. Demuynck, ``ECAPA-TDNN: Emphasized Channel Attention, Propagation and Aggregation in TDNN Based Speaker Verification,'' Interspeech, 2020. \url{https://arxiv.org/abs/2005.07143}
+\bibitem{p10} J. Kong, J. Kim and J. Bae, ``HiFi-GAN: Generative Adversarial Networks for Efficient and High Fidelity Speech Synthesis,'' NeurIPS, 2020. \url{https://arxiv.org/abs/2010.05646}
+\end{thebibliography}
+\end{document}

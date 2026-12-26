@@ -1,0 +1,161 @@
+import base64
+import json
+import logging
+import os
+import time
+import secrets
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
+from pathlib import Path
+
+from backend import store
+from ml.audio import SR, wav, decode, clean, analyze, harmonic
+
+pool = ThreadPoolExecutor(1)
+jobs = {}
+lock = Lock()
+MODELS = Path(os.getenv('SWAR_MODELS',store.ROOT/'models'))
+RESULTS = store.ROOT/'results'
+DIRECT = ('baseline','conformer','proposed')
+
+
+def available():
+    import importlib.util as util
+    neural = all(util.find_spec(m) for m in ('torch','transformers','torchaudio','speechbrain','librosa'))
+    def has(*names):
+        return all((MODELS/n/'.ready').exists() for n in names)
+    return {'dsp':True,
+            'asr':bool(util.find_spec('faster_whisper') and has('asr')),
+            'regen':bool(neural and util.find_spec('faster_whisper') and has('asr','tts')),
+            **{m:neural and (MODELS/f'{m}.pt').is_file() and has('hifigan')
+               and (m!='proposed' or has('wavlm','ecapa')) for m in DIRECT}}
+
+
+def device():
+    try:
+        import torch
+        if torch.cuda.is_available():
+            return f'{torch.cuda.get_device_name()} / {torch.cuda.mem_get_info()[0]//2**20} MiB free'
+    except (ImportError,OSError):
+        pass
+    return 'CPU'
+
+
+def b64(data):
+    return base64.b64encode(data).decode()
+
+
+def unpack(data):
+    if not isinstance(data,str) or len(data)>16_000_000:
+        raise ValueError('Invalid audio payload')
+    return base64.b64decode(data,validate=True)
+
+
+def run(key,raw,method,denoise,save):
+    job = jobs[key]
+    start = time.perf_counter()
+    try:
+        job.update(stage='Preprocessing')
+        original = decode(raw)
+        x = clean(original,denoise)
+        job.update(stage='Synthesizing')
+        transcript = ''
+        if method=='dsp':
+            y,rate = harmonic(x),SR
+        else:
+            from ml.predict import predict
+            y,rate,transcript = predict(x,method)
+        result = wav(y,rate)
+        elapsed = round(time.perf_counter()-start,3)
+        if save:
+            store.remember(key,method,transcript,elapsed,wav(original),result)
+        job.update(output=b64(result),rate=rate,seconds=elapsed,transcript=transcript,stage='Done')
+    except Exception as e:
+        logging.exception('Inference failure')
+        job.update(stage='Error',error=str(e) if isinstance(e,ValueError) else 'Inference failed. Check installed models and server log.')
+    finally:
+        job['expires'] = time.time()+300
+
+
+def prune():
+    with lock:
+        for key in list(jobs):
+            if jobs[key].get('expires',float('inf')) < time.time():
+                jobs.pop(key)
+
+
+def dispatch(verb,path,q,d):
+    prune()
+    if verb=='GET':
+        if path=='health':
+            return {'ok':True}
+        if path=='models':
+            return available()
+        if path=='system/status':
+            return {'device':device(),'models':available()}
+        if path=='dataset/statistics':
+            return store.stats(q.get('speaker',''))
+        if path=='dataset/sentence':
+            return list(store.PROMPTS.values())[int(q.get('index',0))%len(store.PROMPTS)]
+        if path=='dataset/export':
+            ext=q.get('format','zip')
+            if ext not in ('zip','csv','json'):
+                raise ValueError('Unknown format')
+            return store.export(ext),'dataset.'+ext
+        if path.startswith('model/'):
+            if path not in ('model/metrics','model/training-history'):
+                raise KeyError()
+            return {m:json.loads(f.read_text()) for m in (*DIRECT,'regen','dsp','gain','whisper')
+                    if (f:=RESULTS/m/(path.split('/')[1]+'.json')).is_file()}
+        if path.startswith('jobs/'):
+            with lock:
+                return jobs[path.split('/')[1]].copy()
+        if path=='history':
+            with store.db() as c:
+                return [dict(r) for r in c.execute('SELECT id,created,method,transcript,seconds FROM history ORDER BY created DESC')]
+        if path.startswith('audio/'):
+            with store.db() as c:
+                r=c.execute('SELECT input,output FROM history WHERE id=?',(path.split('/')[1],)).fetchone()
+                if r is None:
+                    raise KeyError()
+                kind='input' if q.get('kind')=='input' else 'output'
+                return (store.HOME/r[kind]).read_bytes(),kind+'.wav'
+    if verb=='DELETE':
+        if path.startswith('history/') or path.startswith('dataset/speaker/'):
+            return store.remove(path.split('/')[-1],path.startswith('dataset'))
+        if path.startswith('jobs/'):
+            with lock:
+                if 'expires' not in jobs[path.split('/')[1]]:
+                    raise ValueError('Job still active')
+                jobs.pop(path.split('/')[1])
+            return {'ok':True}
+    if verb=='POST':
+        if path=='dataset/speaker':
+            return store.register(d.get('consent'))
+        if path=='dataset/save-pair':
+            return store.save_pair(d['speaker'],d['sentence'],d['condition'],
+                                   {k:unpack(d[k]) for k in ('normal','whisper')})
+        if path.startswith('audio/'):
+            raw=unpack(d.get('audio'))
+            if path=='audio/convert':
+                method=d.get('method')
+                if method not in (*DIRECT,'regen','dsp') or not available()[method]:
+                    raise ValueError('Model unavailable. Install its weights first.')
+                with lock:
+                    if len(jobs)>=32 or sum('expires' not in v for v in jobs.values())>=4:
+                        raise ValueError('Queue full. Retry shortly.')
+                    key=secrets.token_hex(16)
+                    jobs[key]={'stage':'Queued'}
+                    pool.submit(run,key,raw,method,d.get('denoise',True),d.get('save') is True)
+                    return {'id':key}
+            x=decode(raw)
+            if path in ('audio/upload','audio/record','audio/preprocess'):
+                return {'audio':b64(wav(clean(x) if path.endswith('preprocess') else x)), 'rate':SR}
+            if path=='audio/analyze':
+                return analyze(x)
+            if path=='audio/transcribe':
+                if not available()['asr']:
+                    raise ValueError('Install Hindi recognition weights first.')
+                from ml.predict import recognize
+                return {'text':pool.submit(recognize,clean(x)).result()}
+    raise KeyError(path)

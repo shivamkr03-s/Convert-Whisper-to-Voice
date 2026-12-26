@@ -1,0 +1,21 @@
+{
+  "width": 128,
+  "dropout": 0.22,
+  "layers": 3,
+  "batch": 4,
+  "accumulate": 2,
+  "lr": 0.0001,
+  "epochs": 100,
+  "patience": 10,
+  "seed": 2027,
+  "clip": 1,
+  "denoise": true,
+  "pitch": true,
+  "speaker": true,
+  "ssl": true,
+  "window": 400,
+  "hop": 160,
+  "fft": 1024,
+  "mels": 80,
+  "max_frames": 640
+}

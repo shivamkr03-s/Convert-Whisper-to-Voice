@@ -1,0 +1,29 @@
+"""Fetch public model repositories only. No audio leaves the machine."""
+import argparse
+import os
+from pathlib import Path
+from huggingface_hub import snapshot_download, model_info
+
+repos={
+ 'asr':'Systran/faster-whisper-base',
+ 'tts':'facebook/mms-tts-hin',
+ 'wavlm':'microsoft/wavlm-base-plus',
+ 'ecapa':'speechbrain/spkrec-ecapa-voxceleb',
+ 'hifigan':'speechbrain/tts-hifigan-ljspeech'
+}
+root=Path(os.getenv('SWAR_MODELS',Path(__file__).resolve().parents[1]/'models'))
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    p.add_argument('names',nargs='+',choices=sorted(repos))
+    for name in p.parse_args().names:
+        repo=repos[name]
+        info=model_info(repo)
+        folder=root/name
+        print(repo,info.sha,info.card_data.license if info.card_data else 'Check card')
+        patterns=['*.json','*.txt','*.yaml','*.ckpt','*.md','LICENSE*','*.py']
+        files={f.rfilename for f in info.siblings}
+        patterns+=['model.safetensors' if 'model.safetensors' in files else '*.bin']
+        snapshot_download(repo,revision=info.sha,local_dir=folder,allow_patterns=patterns)
+        if not any(f.stat().st_size>100000 for f in folder.iterdir() if f.suffix in {'.bin','.safetensors','.ckpt'}):
+            raise RuntimeError('No weights downloaded')
+        (folder/'.ready').write_text(info.sha)

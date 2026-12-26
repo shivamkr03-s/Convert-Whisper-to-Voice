@@ -1,0 +1,13 @@
+.venv
+**/__pycache__
+.git
+frontend/node_modules
+frontend/dist
+frontend/preview
+models
+results
+dataset/*
+!dataset/sentences.csv
+*.zip
+.env
+*.wav
