@@ -32,7 +32,7 @@ async function loadHindi(manager:any,send:(stage:string)=>void){
  send('Verifying compact speech recognizer')
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',model)),b=>b.toString(16).padStart(2,'0')).join('')
  if(hash!==HINDI_FAST_SHA)throw Error('Recognizer integrity check failed')
- await manager.saveModelToCacheByUrl(HINDI_FAST_MODEL,model)
+ try{await manager.saveModelToCacheByUrl(HINDI_FAST_MODEL,model)}catch{send('Model loaded; browser cache unavailable. This session can still use it.')}
  return model
 }
 const models={
@@ -44,13 +44,14 @@ scope.onmessage=async({data}:MessageEvent)=>{
  let phase='Initializing'
  const send=(stage:string)=>{phase=stage;scope.postMessage({stage})}
  try{
-  if(data.task==='asr'){
+  if(data.task==='asr'||data.task==='prepare-asr'){
    send('Loading Whisper recognition runtime')
    const {WhisperWasmService,ModelManager}=await import(/* @vite-ignore */ WHISPER_RUNTIME)
    const service=new WhisperWasmService({logLevel:0})
    if(!await service.checkWasmSupport())throw Error('Browser WebAssembly not supported')
    const manager=new ModelManager({logLevel:0})
    const model=data.language==='hi'?await loadHindi(manager,send):await manager.loadModelByUrl(WHISPER_MODEL,(p:number)=>send('Downloading speech recognizer '+Math.round(p)+'%'))
+   if(data.task==='prepare-asr'){scope.postMessage({done:true,prepared:true});return}
    send('Initializing Whisper base')
    await service.initModel(model)
    const spans=planSpeechChunks(data.samples,data.careful!==false),parts:string[]=[],missing:string[]=[]
@@ -74,9 +75,10 @@ scope.onmessage=async({data}:MessageEvent)=>{
   const key:keyof typeof models=data.language==='en'?'en':'hi'
   const [repo,revision]=models[key]
   const pipe=await lib.pipeline('text-to-speech',repo,{revision,device:'wasm',dtype:'q8',progress_callback:(p:any)=>{
-   if(p.status==='progress')send('Downloading voice model '+Math.round(p.progress||0)+'%')
+   if(p.status==='progress')send('Loading neural voice file '+Math.round(p.progress||0)+'%')
    else if(p.status==='initiate')send('Loading voice model')
   }})
+  if(data.task==='prepare-voice'){scope.postMessage({done:true,prepared:true});return}
   const texts:string[]=Array.isArray(data.texts)?data.texts:[data.text],audioParts:Float32Array[]=[]
   let rate=0
   for(let j=0;j<texts.length;j++){

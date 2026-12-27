@@ -37,11 +37,26 @@ function execute(data:any,progress:Progress,transfer:Transferable[]=[]):Promise<
   worker.postMessage(data,transfer)
  })
 }
+type Warmup={promise:Promise<boolean>,listeners:Set<Progress>}
+const warmups=new Map<string,Warmup>()
+function warm(task:'prepare-asr'|'prepare-voice',language:'hi'|'en',progress:Progress){
+ const key=task+':'+language
+ let entry=warmups.get(key)
+ if(entry){entry.listeners.add(progress);return entry.promise}
+ const listeners=new Set<Progress>([progress])
+ const promise=execute({task,language},stage=>listeners.forEach(fn=>fn(stage))).then(()=>true).catch(()=>false)
+ entry={promise,listeners};warmups.set(key,entry)
+ void promise.then(ok=>{listeners.clear();if(!ok)warmups.delete(key)})
+ return promise
+}
+export function prepareSpeech(language:'hi'|'en',progress:Progress){return warm('prepare-asr',language,progress)}
+export function prepareVoice(language:'hi'|'en',progress:Progress){return warm('prepare-voice',language,progress)}
 export async function regenerate(audio:string|undefined,language:'hi'|'en',corrected:string|undefined,progress:Progress,onTranscript?:(text:string)=>void,careful=true,reviewOnly=false,keepDuration=true){
  const start=performance.now()
  let transcript=corrected?.trim()||'',warning='',inputSeconds=audio?(atob(audio).length-44)/32000:0
  if(!transcript){
   if(!audio)throw Error('Record or upload a whisper first.')
+  if(warmups.has('prepare-asr:'+language)){progress('Finishing automatic recognizer preparation');await warmups.get('prepare-asr:'+language)!.promise}
   const samples=decodeWav(audio)
   progress('Loading speech recognizer (first use downloads model)')
   const result=await execute({task:'asr',samples,language,careful},progress,[samples.buffer])
@@ -61,6 +76,7 @@ export async function regenerate(audio:string|undefined,language:'hi'|'en',corre
  for(const lang of ['hi','en'] as const){
   const ids=runs.map((r,i)=>r.language===lang?i:-1).filter(i=>i>=0)
   if(!ids.length)continue
+  if(warmups.has('prepare-voice:'+lang)){progress('Finishing automatic voice preparation');await warmups.get('prepare-voice:'+lang)!.promise}
   const batch=await execute({task:'tts',texts:ids.map(i=>runs[i].text),language:lang},progress)
   if(rate&&rate!==batch.rate)throw Error('Bilingual voice model sample rates differ')
   rate=batch.rate

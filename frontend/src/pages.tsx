@@ -1,4 +1,5 @@
 import {portable} from './portable'
+import pilotBenchmark from './pilot-benchmark.json'
 import {useEffect,useRef,useState} from 'react'
 import {Database,Download,Trash2,ArrowRight,Check,Mic,BookOpen} from 'lucide-react'
 import {Plot} from '@plots'
@@ -100,13 +101,14 @@ export function History({t,open}:{t:T,open:(a:Clip,b:Clip,r:any)=>void}){
 export function Models({t,status}:{t:T,status:any}){
  const [data,set]=useState<any[]>([])
  useEffect(()=>{Promise.all(['model/training-history','model/metrics','dataset/statistics'].map(p=>api(p))).then(set).catch(()=>set([]))},[])
- return <><h1>{t('Model performance','मॉडल प्रदर्शन')}</h1><p>{status?.device} · {data[2]?.pairs??0} {t('recorded pairs','जोड़ियाँ')}</p>
+ return <><BenchmarkSummary/><h1>{t('Model performance','मॉडल प्रदर्शन')}</h1><p>{status?.device} · {data[2]?.pairs??0} {t('recorded pairs','जोड़ियाँ')}</p>
  {Object.entries(localNames).map(([m,n])=><section key={m}><div className="row wrap"><h2>{n}</h2><span>{status?.models[m]?(m.endsWith('_exp')?'Local pilot · not real-whisper validated':t('Installed','उपलब्ध')):t('Weights required','वेट आवश्यक')}</span></div>
  {data[0]?.[m]&&['train','validation','lr','pitch','mel'].map(k=><div key={k}><p>{k}</p><Plot data={data[0][m].map((e:any)=>e[k])}/></div>)}
  {data[1]?.[m]?Object.entries(data[1][m]).filter(([k,v])=>k!=='Evaluation identity'&&(typeof v!=='object'||v===null)).map(([k,v])=><div className="row wrap" key={k}><span>{k}</span><b style={{overflowWrap:'anywhere'}}>{typeof v==='number'?(['WER','CER'].includes(k)?`${(v*100).toFixed(2)}%`:v.toFixed(Number.isInteger(v)?0:3)):String(v??'Not evaluated')}</b></div>):<small>{t('Not evaluated','मूल्यांकन बाकी है')}</small>}</section>)}</>
 }
+function BenchmarkSummary(){return <section><div className="row wrap"><div><div className="eyebrow">FROZEN SYNTHETIC TEST SET</div><h2><BookOpen/>Measured research comparison</h2></div><small className="pill warn">Not real-whisper validation</small></div><p>160 synthetic pairs; 31 held-out utterances from 13 unseen speakers. Lower WER is better; it is not an accuracy percentage.</p><div className="gpu-grid">{pilotBenchmark.map(m=><article className="gpu-card" key={m.key}><small>GPU residual · epoch {m.epoch}</small><h3>{m.name}</h3><div className="gpu-stats"><div><small>Word error rate</small><b>{(m.wer*100).toFixed(2)}%</b></div><small>vs {(m.oldWer*100).toFixed(2)}% previous</small></div><small>Character error: {(m.cer*100).toFixed(2)}%</small></article>)}</div><div className="bench-chart mt-5">{pilotBenchmark.map(m=><div className="bench-row" key={m.key}><span>{m.name}</span><div className="bench-track"><div className="bench-fill" style={{width:Math.min(100,m.wer*100)+'%'}}/></div><b>{(m.wer*100).toFixed(2)}%</b></div>)}</div><p className="review-tip">Speaker similarity proxies remain weak. Real recordings and blinded listening tests are required.</p><div className="row wrap"><a className="btn" target="_blank" rel="noopener noreferrer" href="https://github.com/shivamkr03-s/Convert-Whisper-to-Voice/blob/main/docs/ResearchResults.html">Benchmark graphs <ArrowRight/></a><a className="btn" target="_blank" rel="noopener noreferrer" href="https://github.com/shivamkr03-s/Convert-Whisper-to-Voice/blob/main/docs/Paper.tex">Paper draft <ArrowRight/></a></div></section>}
 export function About({t}:{t:T}){
- return <><h1>{t('Research at SwarAI','SwarAI शोध')}</h1><section><h2><BookOpen/>From Whispers to Words</h2>
+ return <><h1>{t('Research at SwarAI','SwarAI शोध')}</h1><BenchmarkSummary/><section><h2><BookOpen/>From Whispers to Words</h2>
  <p>{t('How much of a Hindi speaker’s pronunciation and identity can we retain when vocal fold vibration is missing? Our study compares supervised acoustic reconstruction with text regeneration.','फुसफुसाहट में स्वर तंत्रियों का कंपन नहीं होता। हमारा लक्ष्य हिंदी उच्चारण और वक्ता की पहचान को यथासंभव बनाए रखना है।')}</p>
  <h2>{t('Direct conversion','सीधा रूपांतरण')}</h2>
  <p>16 kHz → log-Mel / WavLM + optional ECAPA → CNN-BiLSTM / Conformer → predicted Mel → HiFi-GAN. Auxiliary F0 and voicing predictions contribute to the training objective; the vocoder consumes Mel.</p>

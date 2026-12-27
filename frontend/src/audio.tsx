@@ -52,23 +52,25 @@ export function Player({clip,remove,t}:{clip:Clip,remove?:()=>void,t:T}){
  <div className="row"><small>{clip.seconds.toFixed(2)} s · {clip.rate/1000} kHz · {Math.round(clip.audio.length*.75/1024)} KB</small>
  <select aria-label="Speed" onChange={e=>{if(audio)audio.playbackRate=+e.target.value}} defaultValue="1">{[.75,1,1.25,1.5,2].map(n=><option key={n} value={n}>{n}×</option>)}</select></div></div>
 }
-export function Input({clip,change,t}:{clip?:Clip,change:(c?:Clip)=>void,t:T}){
+export function Input({clip,change,t,onStart}:{clip?:Clip,change:(c?:Clip)=>void,t:T,onStart?:()=>void}){
  const input=useRef<HTMLInputElement>(null),rec=useRef<MediaRecorder|null>(null),canvas=useRef<HTMLCanvasElement>(null)
  const [state,set]=useState(''),[error,err]=useState(''),[time,tick]=useState(0),[drag,over]=useState(false)
  const alive=useRef(true)
  useEffect(()=>{alive.current=true;return ()=>{alive.current=false;rec.current?.stream.getTracks().forEach(a=>a.stop())}},[])
  async function load(f:Blob,name:string){
-  set('loading');err('')
+  onStart?.();set('loading');err('')
   try{const c=await prepare(f,name);if(alive.current)change(c)}
   catch(e){err(String(e))}finally{set('')}
  }
  async function record(){
-  err('');set('waiting')
+  onStart?.();err('');set('waiting')
   let stream:MediaStream|undefined
   try{
+   if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined')throw Error('Recording not supported')
    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
    if(!alive.current){stream.getTracks().forEach(a=>a.stop());return}
-   const m=new MediaRecorder(stream),chunks:Blob[]=[]
+   const preference=['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(type=>MediaRecorder.isTypeSupported(type))
+   const m=new MediaRecorder(stream,preference?{mimeType:preference}:undefined),chunks:Blob[]=[]
    const ctx=new AudioContext(),an=ctx.createAnalyser()
    ctx.createMediaStreamSource(stream).connect(an);an.fftSize=1024
    const values=new Uint8Array(an.fftSize)
@@ -92,7 +94,7 @@ export function Input({clip,change,t}:{clip?:Clip,change:(c?:Clip)=>void,t:T}){
     last=now;requestAnimationFrame(draw)
    }
    draw()
-  }catch{stream?.getTracks().forEach(a=>a.stop());err(t('Check microphone permission in Chrome site settings, reload, or upload a clip.','Chrome में साइट सेटिंग से माइक की अनुमति दें और पेज दोबारा खोलें या ऑडियो चुनें।'));set('')}
+  }catch{stream?.getTracks().forEach(a=>a.stop());err(t('Check microphone permission in your browser, or upload an audio clip. Open this site in Chrome or Safari if recording is unsupported.','Chrome में साइट सेटिंग से माइक की अनुमति दें और पेज दोबारा खोलें या ऑडियो चुनें।'));set('')}
  }
  const m=rec.current
  if(clip)return <Player clip={clip} remove={()=>change()} t={t}/>

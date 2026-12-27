@@ -1,0 +1,29 @@
+[
+  {
+    "key": "baseline_residual_exp",
+    "name": "CNN + BiLSTM",
+    "wer": 0.4418052256532066,
+    "cer": 0.2626943005181347,
+    "oldWer": 1.5344418052256532,
+    "epoch": 6,
+    "speakerCosine": 0.32282617928520324
+  },
+  {
+    "key": "conformer_residual_exp",
+    "name": "Conformer",
+    "wer": 0.40380047505938244,
+    "cer": 0.2077720207253886,
+    "oldWer": 1.1425178147268409,
+    "epoch": 3,
+    "speakerCosine": 0.32027935549136133
+  },
+  {
+    "key": "proposed_residual_exp",
+    "name": "WavLM + ECAPA + Conformer",
+    "wer": 0.42042755344418054,
+    "cer": 0.23523316062176167,
+    "oldWer": 1.2541567695961995,
+    "epoch": 3,
+    "speakerCosine": 0.3206949306111182
+  }
+]
