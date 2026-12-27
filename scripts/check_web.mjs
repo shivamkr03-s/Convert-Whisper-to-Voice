@@ -11,7 +11,9 @@ for (const name of assets) {
  if(name.endsWith('.js')){
   assert.ok(body.includes('getUserMedia') && body.includes('Record audio'))
   assert.ok(body.includes('No usable signal'))
-  assert.ok(!body.includes('Shivam Kumar') && !body.includes('127.0.0.1'))
+  // Exactly one intentional user-clicked link to the private local research UI; never send browser requests there.
+  assert.ok(body.includes('Open local GPU workspace') && body.includes('http://127.0.0.1:8000/'))
+  assert.ok(!body.includes('Shivam Kumar') && !body.replace('http://127.0.0.1:8000/','').includes('127.0.0.1'))
   assert.ok(!body.includes('fetch(`/api/'))
  }
 }
