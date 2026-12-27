@@ -54,8 +54,8 @@ def recognize_interactive(x,careful=True):
     if DEVICE=='cuda' and not _gpu_asr_failed:
         try:
             model=interactive_gpu_asr()
-            segments,_=model.transcribe(condition_hindi_whisper(x) if careful else normalize_chunk(x),language='hi',
-                beam_size=8 if careful else 5,without_timestamps=careful,task='transcribe',vad_filter=False,
+            segments,_=model.transcribe(condition_hindi_whisper(x,cuda=True) if careful else normalize_chunk(x),language='hi',
+                beam_size=5,without_timestamps=careful,task='transcribe',vad_filter=False,
                 condition_on_previous_text=False)
             segments=list(segments)
             text=' '.join(seg.text.strip() for seg in segments).strip()
@@ -134,7 +134,7 @@ def load_residual_experimental(mode,mtime):
 @torch.no_grad()
 def regenerate_local(x,corrected=None,careful=True,review_only=False,keep_duration=True,original_seconds=0):
     """Interactive path: preserve words and require review for incomplete output."""
-    from ml.speech_quality import text_runs,spoken_digits,text_chunks,validate_text,suspicious_transcript,join_speech_parts
+    from ml.speech_quality import text_runs,for_voice,text_chunks,validate_text,suspicious_transcript,join_speech_parts
     transcript=(corrected or '').strip()
     warning=''
     if not transcript:
@@ -145,13 +145,15 @@ def regenerate_local(x,corrected=None,careful=True,review_only=False,keep_durati
         warning='Transcript preserved in full. Split it into shorter passages for synthesis (4,000 characters per generation).'
     if review_only or warning:return None,16000,transcript,warning
     validate_text(transcript)
-    runs=text_runs(transcript)
+    runs=[(lang,for_voice(part,lang)) for lang,part in text_runs(transcript)]
+    if len(runs)>100 or sum(len(s) for _,s in runs)>4000:
+        raise ValueError('Expanded speech exceeds the interactive limit. Split the text into shorter sections.')
     if any(lang=='en' for lang,_ in runs) and not (WEIGHTS/'tts_en'/'.ready').is_file():
         return None,16000,transcript,'English words detected. Install the English TTS component with Setup-Research-Pilot.bat, or use the hosted bilingual mode; no words were silently dropped.'
     audio=[];rate=0
     for lang,part in runs:
         tokenizer,model=tts(lang)
-        for chunk in text_chunks(spoken_digits(part,lang)):
+        for chunk in text_chunks(part):
             tokens=tokenizer(chunk,return_tensors='pt').to(DEVICE)
             if tokens.input_ids.shape[-1]<3:raise ValueError('A transcript segment cannot be synthesized; edit it instead of dropping words.')
             sample=model(**tokens).waveform[0].cpu().numpy()
@@ -164,9 +166,9 @@ def regenerate_local(x,corrected=None,careful=True,review_only=False,keep_durati
     duration=len(y)/rate
     shorter=original_seconds>=3 and duration<original_seconds*.67
     longer=original_seconds>=3 and duration>original_seconds*1.5
-    if longer and not corrected and keep_duration:
+    if longer and not corrected:
         return None,rate,transcript,'Generated speech is substantially longer. Check repeated or extra words, then Generate from transcript.'
-    if shorter and not corrected and keep_duration:
+    if shorter and not corrected:
         return None,rate,transcript,'Generated speech is substantially shorter. Review every word, then Generate from transcript; no shortened audio was returned.'
     if len({lang for lang,_ in runs})>1:warning='Mixed Hindi-English text uses separate neural voices; use Devanagari spellings for a consistent Hindi synthesis voice. Original speaker identity is not preserved.'
     if shorter:warning=(warning+' ' if warning else '')+'Verify the transcript; speaking pace can differ.'

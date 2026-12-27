@@ -27,7 +27,7 @@ assert.ok(neural,'Missing neural client bundle')
 const worker=read('assets/'+neural).match(/neural-worker-[\w-]+\.js/)?.[0]
 assert.ok(worker,'Missing neural worker bundle')
 const workerJs=read('assets/'+worker)
-assert.match(workerJs,/ggml-base-hi\.bin/)
+assert.doesNotMatch(workerJs,/ggml-base-hi\.bin/, "Compact selection must never substitute a legacy full model")
 assert.match(workerJs,/ggml-whisper-base-hindi-q8_0\.bin/)
 assert.match(workerJs,/9b33b6720f0a5ee7e979ecc63765e995ef932d9c24d259639aca32b7f005d955/)
 assert.match(workerJs,/getCachedModelByUrl/)

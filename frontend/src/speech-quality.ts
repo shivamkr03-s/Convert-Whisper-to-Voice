@@ -93,7 +93,11 @@ export function recognitionWarning(samples:Float32Array,segments:RecognizedSegme
  if(words.length>Math.max(18,seconds*7+8))return 'Unusually many words recognized for the recording length. Check for inserted words.'
  const timed=retained.filter(s=>Number.isFinite(s.timeStart)&&Number.isFinite(s.timeEnd)&&s.timeEnd!>s.timeStart!)
  // Do not infer a coverage failure when a decoder does not return timestamps.
- if(timed.length&&seconds>=3){
+ if(timed.length&&seconds>=1.5){
+  const last=Math.max(...timed.map(s=>s.timeEnd!))/1000
+  const tail=active.filter(f=>f.time>last+.34)
+  if(tail.length>=20)return 'Audible speech outside the last recognized phrase. Check the final words.'
+
   const uncovered=active.filter(f=>!timed.some(s=>f.time>=s.timeStart!/1000-.4&&f.time<=s.timeEnd!/1000+.4)).length*.02
   if(uncovered>=1.8&&uncovered>=seconds*.35)return 'Some audible parts appear outside the recognized time spans. Review for missing words.'
  }
@@ -143,7 +147,12 @@ export async function recognizeSpeech(samples:Float32Array,decode:RecognitionDec
  for(let i=0;i<spans.length;i++){
   const {start,end}=spans[i]
   progress?.('Checking uncertain transcript, part '+(i+1)+' of '+spans.length)
-  const local=segmentText(await decode(normalizeChunk(samples.subarray(start,end))))
+  let local:RecognizedSegment[]
+  try{local=segmentText(await decode(normalizeChunk(samples.subarray(start,end))))}
+  catch(error){
+   if(!firstText)throw error
+   return {text:firstText,missing:[],parts:i+2,warning:'Retry failed. Review the original draft, especially the ending.'}
+  }
   if(!local.some(s=>s.text.trim()))missing.push((start/RATE).toFixed(1)+'-'+(end/RATE).toFixed(1)+' s')
   parts.push(...local.map(s=>({...s,timeStart:Number.isFinite(s.timeStart)?s.timeStart!+start/RATE*1000:undefined,timeEnd:Number.isFinite(s.timeEnd)?s.timeEnd!+start/RATE*1000:undefined})))
  }
@@ -323,9 +332,11 @@ export function joinSpeechParts(parts:Float32Array[],rate:number){
   while(right>left&&Math.abs(part[right-1])<threshold)right--
   // Retain 26ms around every active boundary.
   left=Math.max(0,left-edge);right=Math.min(part.length,right+edge)
+  if(peak<.0001||!Number.isFinite(peak)||!part.length)throw Error('Voice model returned an invalid or silent segment. Review the text and retry.')
   const y=part.slice(left,right)
   let power=0,active=0,p=0
   for(const v of y){p=Math.max(p,Math.abs(v));if(Math.abs(v)>threshold){power+=v*v;active++}}
+  if(!active)throw Error('No audible speech in one voice segment.')
   const rms=Math.sqrt(power/Math.max(1,active)),gain=Math.min(1.65,.92/Math.max(p,1e-9),.13/Math.max(rms,1e-9))
   const n=Math.min(fade,Math.floor(y.length/2))
   for(let i=0;i<y.length;i++)y[i]*=gain*Math.min(1,n?i/n:1,n?(y.length-1-i)/n:1)
@@ -348,4 +359,39 @@ export function suspiciousTranscript(text:string){
   }
  }
  return ''
+}
+
+// Analyze the resampled copy without a gate. Detect DC-only files and clipping
+// without normalizing away the evidence first.
+export function inspectSignal(x:Float32Array){
+ let mean=0,power=0,over=0
+ if(!x.length)throw Error('Empty audio file.')
+ for(const value of x){
+  if(!Number.isFinite(value))throw Error('Invalid audio sample.')
+  mean+=value;power+=value*value
+  if(Math.abs(value)>=.999)over++
+ }
+ if(Math.sqrt(Math.max(0,power/x.length-(mean/x.length)**2))<.00015)
+  throw Error('No audible signal. Move closer to the microphone and try again.')
+ return over>=Math.max(3,x.length*.0001)
+}
+
+// MMS has a restricted vocabulary. Normalize only the copy used for speech.
+// The displayed transcription and its downloadable text remain verbatim.
+export function forVoice(text:string,language:'hi'|'en'){
+ const source=text.normalize('NFC').replace(/[\u200c\u200d]/gu,'')
+ const expanded=spokenDigits(source,language).replace(/\b[A-Z]{2,8}\b/g,s=>s.split('').join(' '))
+ const letters=expanded.replace(/[\s.!?,'"“”‘’():;…\u0964\u0965–—-]/gu,'')
+ const unsupported=language==='hi'
+  ? /[^\u0901-\u0903\u0905-\u090a\u090f-\u0911\u0913-\u0918\u091a-\u0928\u092a-\u0930\u0932\u0935-\u0939\u093c\u093e-\u0943\u0945\u0947-\u0949\u094b-\u094d]/u
+  : /[^A-Za-z]/u
+ if(!letters||unsupported.test(letters)||!/[A-Za-z\u0905-\u0939]/u.test(letters))
+  throw Error('Some characters have no voice token. Spell out symbols and use supported Hindi or English letters.')
+ if(expanded.split(/\s+/u).some(word=>word.length>140))throw Error('Separate words with spaces before generating.')
+ return expanded
+}
+
+export function hindiInitials(text:string){
+ const names='ए बी सी डी ई एफ जी एच आई जे के एल एम एन ओ पी क्यू आर एस टी यू वी डब्ल्यू एक्स वाई ज़ेड'.split(' ')
+ return text.replace(/\b[A-Z]{2,8}\b/g,token=>Array.from(token,ch=>names[ch.charCodeAt(0)-65]).join(' '))
 }

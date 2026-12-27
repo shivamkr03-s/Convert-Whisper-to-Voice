@@ -1,5 +1,5 @@
 import {SingleModelSession} from './worker-session'
-import {unsupportedSpeech,matchDuration,durationMismatch,durationMatchWarning,languageRuns,joinSpeechParts,suspiciousTranscript,synthesisBudgetWarning} from './speech-quality'
+import {forVoice,unsupportedSpeech,matchDuration,durationMismatch,durationMatchWarning,languageRuns,joinSpeechParts,suspiciousTranscript,synthesisBudgetWarning} from './speech-quality'
 type Progress=(stage:string)=>void
 export function decodeWav(base64:string){
  const b=Uint8Array.from(atob(base64),c=>c.charCodeAt(0)),d=new DataView(b.buffer)
@@ -33,23 +33,31 @@ export function cancelSpeech(){session.cancel(worker=>aborters.get(worker)?.())}
 function runWorker(worker:Worker,data:any,progress:Progress,transfer:Transferable[]=[],keep=false):Promise<any>{
  return new Promise((resolve,reject)=>{
   const timer=setTimeout(()=>finish(new Error('Neural model timed out. Check your connection and retry.')),15*60*1000)
-  function finish(error?:Error,result?:any){aborters.delete(worker);clearTimeout(timer);worker.onmessage=null;worker.onerror=null;if(error||!keep)worker.terminate();error?reject(error):resolve(result)}
+  let stalled:ReturnType<typeof setTimeout>|undefined
+  function track(stage:string){
+   clearTimeout(stalled)
+   if(/Downloading|Loading neural voice file/.test(stage)){
+    stalled=setTimeout(()=>finish(new Error('Download stopped progressing. Check the connection, then retry or use Instant enhancement.')),90000)
+   }
+   progress(stage)
+  }
+  function finish(error?:Error,result?:any){clearTimeout(stalled);aborters.delete(worker);clearTimeout(timer);worker.onmessage=null;worker.onerror=null;if(error||!keep)worker.terminate();error?reject(error):resolve(result)}
   aborters.set(worker,()=>finish(new Error('Cancelled')))
-  worker.onmessage=({data:m})=>{if(m.error)finish(new Error(m.error));else if(m.done)finish(undefined,m);else if(m.stage)progress(m.stage)}
+  worker.onmessage=({data:m})=>{if(m.error)finish(new Error(m.error));else if(m.done)finish(undefined,m);else if(m.stage)track(m.stage)}
   worker.onerror=e=>finish(new Error(e.message||'Neural worker failed'))
   worker.postMessage(data,transfer)
  })
 }
 function makeWorker(){return new Worker(new URL('./neural-worker.ts',import.meta.url),{type:'module'})}
 const session=new SingleModelSession(makeWorker,(worker,data,progress,transfer)=>runWorker(worker,data,progress,transfer,true))
-function warm(task:'prepare-asr'|'prepare-voice',language:'hi'|'en',progress:Progress){
- return session.prepare(task+':'+language,{task,language},progress)
+function warm(task:'prepare-asr'|'prepare-voice',language:'hi'|'en',progress:Progress,small=false){
+ return session.prepare(task+':'+language+(small?'-small':''),{task,language,small},progress)
 }
 async function execute(data:any,progress:Progress,transfer:Transferable[]=[]):Promise<any>{
  const key=(data.task==='asr'?'prepare-asr':'prepare-voice')+':'+data.language+(data.small?'-small':'')
  return session.execute(key,data,progress,transfer)
 }
-export function prepareSpeech(language:'hi'|'en',progress:Progress){return warm('prepare-asr',language,progress)}
+export function prepareSpeech(language:'hi'|'en',progress:Progress,small=false){return warm('prepare-asr',language,progress,small&&language==='hi')}
 export function prepareVoice(language:'hi'|'en',progress:Progress){return warm('prepare-voice',language,progress)}
 export async function regenerate(audio:string|undefined,language:'hi'|'en',corrected:string|undefined,progress:Progress,onTranscript?:(text:string)=>void,careful=true,reviewOnly=false,keepDuration=false,compare=false,small=false){
  const start=performance.now()
@@ -70,7 +78,9 @@ export async function regenerate(audio:string|undefined,language:'hi'|'en',corre
  if(reviewOnly||warning)return {stage:'Done',transcript,warning,alternative,seconds:(performance.now()-start)/1000}
  if(!/[A-Za-zअ-ह0-9०-९]/u.test(transcript)||unsupportedSpeech(transcript))throw Error('Use Devanagari Hindi or English text. Edit the transcript before generating.')
  progress('Loading neural voice (first use downloads model)')
- const runs=languageRuns(transcript,language),parts:Float32Array[]=new Array(runs.length)
+ const runs=languageRuns(transcript.normalize('NFC'),language).map(r=>({...r,text:forVoice(r.text,r.language)})),parts:Float32Array[]=new Array(runs.length)
+ if(runs.length>100||runs.reduce((n,r)=>n+r.text.length,0)>4000)
+  throw Error('Expanded speech exceeds the interactive limit. Split the text into shorter sections.')
  let rate=0
  // Only one model is resident; switching languages releases the previous worker, then reconstruct
  // the original order. The bilingual voices differ; words aren't discarded.
@@ -87,7 +97,7 @@ export async function regenerate(audio:string|undefined,language:'hi'|'en',corre
  const mismatch=durationMismatch(inputSeconds,rawSeconds)
  // A large automatic word-count/tempo discrepancy can be hallucinated repetition
  // or omitted speech. Do not mask that by forcing the duration.
- if(mismatch&&!corrected&&keepDuration)return {stage:'Done',transcript,warning:mismatch+' Use Generate from transcript after reviewing.',seconds:(performance.now()-start)/1000}
+ if(mismatch&&!corrected)return {stage:'Done',transcript,warning:mismatch+' Use Generate from transcript after reviewing.',seconds:(performance.now()-start)/1000}
  const extreme=keepDuration&&inputSeconds>0&&(rawSeconds/inputSeconds>1.35||rawSeconds/inputSeconds<.75)
  const audioOut=keepDuration&&!extreme?matchDuration(result.audio,result.rate,inputSeconds):result.audio
  const bilingual=runs.some(r=>r.language!==runs[0].language)?'Mixed Hindi-English text uses two neural voices. For a consistent Hindi synthesis voice, use Devanagari spellings of English words; this is not original-speaker reconstruction. ':''

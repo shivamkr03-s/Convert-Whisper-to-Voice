@@ -41,7 +41,7 @@ export function finishWav(master:string,tone:Tone,speed:number){
  out.set(bytes.subarray(0,44))
  view.setUint32(4,out.length-8,true)
  view.setUint32(40,out.length-44,true)
- const fade=Math.min(Math.floor(y.length/2),Math.round(rate*.005))
+ const fade=Math.max(1,Math.min(Math.floor(y.length/2),Math.round(rate*.005)))
  for(let i=0;i<y.length;i++){
   const scale=tone==='Original'?1:Math.min(1,i/fade,(y.length-1-i)/fade)
   view.setInt16(44+i*2,Math.max(-32768,Math.min(32767,Math.round(y[i]*gain*scale*32768))),true)
