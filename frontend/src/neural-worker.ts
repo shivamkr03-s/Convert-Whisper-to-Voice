@@ -1,4 +1,4 @@
-import {recognizeSpeech,splitText,joinSpeechParts,spokenDigits} from './speech-quality'
+import {recognizeSpeech,conditionHindiWhisper,splitText,joinSpeechParts,spokenDigits} from './speech-quality'
 // A single resident model worker is reused for repeated same-stage conversions.
 const RUNTIME='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/transformers.min.js'
 const WHISPER_RUNTIME='/vendor/whisper-wasm/index.es.js'
@@ -61,7 +61,8 @@ scope.onmessage=async({data}:MessageEvent)=>{
     readyASR=service;readyASRLanguage=lang
    }else send('Using already prepared recognizer')
    if(data.task==='prepare-asr'){scope.postMessage({done:true,prepared:true});return}
-   const result=await recognizeSpeech(data.samples,async samples=>{
+   const input=lang==='hi'&&data.careful!==false?conditionHindiWhisper(data.samples):data.samples
+   const result=await recognizeSpeech(input,async samples=>{
     const decoded=await service.transcribe(samples,undefined,{language:lang,translate:false,threads:2})
     return decoded.segments
    },data.careful!==false,send)

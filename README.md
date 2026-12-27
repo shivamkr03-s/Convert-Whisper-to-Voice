@@ -3,6 +3,8 @@
 
 From Whispers to Words · academic research prototype
 
+**Hindi recognition improvements:** [Browser compact model](docs/CompactHindiConditioning.md) and [validation-selected local GPU decoder](docs/HindiDecoderSelection.md). These are synthetic-data diagnostics, not real Hindi whisper validation.
+
 **Phone-first web app:** [Browser quality and latency update](docs/PhoneFirstBrowserUpdate.md). Two on-device modes, installable offline app shell, no laptop required for browser conversion.
 
 **Private mobile GPU companion:** [Setup and verified phone-size test](docs/MobileGPUCompanion.md). Optional private TLS connection to your laptop; no public GPU endpoint.

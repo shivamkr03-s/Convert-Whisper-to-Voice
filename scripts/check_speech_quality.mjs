@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {planSpeechChunks,normalizeChunk,splitText,joinAudio,durationWarning,preserveDuration,matchDuration,durationMismatch,languageRuns,spokenDigits,synthesisBudgetWarning,inputSampleCount,RATE,joinSpeechParts,suspiciousTranscript,recognitionWarning,recognizeSpeech} from '../frontend/src/speech-quality.ts'
+import {planSpeechChunks,normalizeChunk,splitText,joinAudio,durationWarning,preserveDuration,matchDuration,durationMismatch,languageRuns,spokenDigits,synthesisBudgetWarning,inputSampleCount,RATE,joinSpeechParts,suspiciousTranscript,recognitionWarning,recognizeSpeech,conditionHindiWhisper} from '../frontend/src/speech-quality.ts'
 const x=new Float32Array(9*RATE)
 for(const [start,end,gain] of [[.2,2.7,.03],[3.15,5.8,.07],[6.35,8.6,.025]]){
  for(let i=Math.round(start*RATE);i<end*RATE;i++)x[i]=gain*Math.sin(i*.137)*(0.6+.4*Math.sin(i*.007))
@@ -102,3 +102,13 @@ calls=0
 decoded=await recognizeSpeech(x,async samples=>{calls++;return [{text:'one one one',timeStart:0,timeEnd:9000}]},false)
 assert.equal(calls,1);assert.ok(decoded.warning)
 console.log('Adaptive full-context recognition, bounded retry, timestamp/non-speech review safeguards passed')
+
+const whispered=Float32Array.from({length:RATE},(_,i)=>.01*Math.sin(2*Math.PI*400*i/RATE)+.01*Math.sin(2*Math.PI*3500*i/RATE))
+const copy=whispered.slice()
+const conditioned=conditionHindiWhisper(whispered)
+assert.equal(conditioned.length,whispered.length)
+assert.deepEqual(whispered,copy,'recognition preprocessing must not change source audio')
+assert.ok(conditioned.every(Number.isFinite))
+assert.ok(conditionHindiWhisper(new Float32Array(RATE)).every(v=>v===0))
+assert.ok(normalizeChunk(conditioned).every(v=>Number.isFinite(v)&&Math.abs(v)<=.921))
+console.log('Hindi recognition spectral preconditioning regression passed')

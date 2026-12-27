@@ -43,6 +43,17 @@ export function normalizeChunk(x:Float32Array){
  for(let i=0;i<y.length;i++)y[i]*=gain
  return y
 }
+/** Mild low-frequency tilt, preserving every input sample (ASR only). */
+export function conditionHindiWhisper(x:Float32Array){
+ const output=new Float32Array(x.length)
+ const k=Math.tan(Math.PI*1200/RATE),b=k/(1+k),a=(k-1)/(k+1)
+ let prevX=0,prevY=0
+ for(let i=0;i<x.length;i++){
+  const sample=x[i],low=b*(sample+prevX)-a*prevY
+  prevX=sample;prevY=low;output[i]=sample+.7*low
+ }
+ return output
+}
 type RecognizedSegment={text:string,timeStart?:number,timeEnd?:number}
 type RecognitionDecoder=(samples:Float32Array)=>Promise<RecognizedSegment[]>
 // Restrict the extra WASM decoder calls to genuinely uncertain clips. Every
