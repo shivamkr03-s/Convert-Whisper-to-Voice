@@ -26,7 +26,7 @@ def test_local_mixed_and_full_text():
 
 def test_review_no_output_without_ready_model(monkeypatch):
     from ml import predict
-    monkeypatch.setattr(predict,'recognize',lambda x:'परीक्षण')
+    monkeypatch.setattr(predict,'recognize_interactive',lambda x,careful:('परीक्षण',''))
     x=np.sin(np.arange(2*SR)*.12).astype(np.float32)*.03
     y,rate,text,warning=predict.regenerate_local(x,review_only=True)
     assert y is None and text=='परीक्षण'
@@ -46,3 +46,25 @@ def test_join_speech_parts_and_repeat():
     assert suspicious_transcript("hello there hello there hello there")
     assert suspicious_transcript("\u0928\u092e\u0938\u094d\u0924\u0947 "*3)
     assert not suspicious_transcript("I am practicing Hindi today")
+
+def test_local_recognizer_review_and_cuda_fallback(monkeypatch):
+    from ml import predict
+    from types import SimpleNamespace
+    x=np.sin(np.arange(SR)*.12).astype(np.float32)*.03
+    monkeypatch.setattr(predict,'DEVICE','cuda')
+    monkeypatch.setattr(predict,'_gpu_asr_failed',False)
+    class Model:
+        def transcribe(self, samples, **kwargs):
+            assert kwargs['beam_size']==8
+            return [SimpleNamespace(text="hello world",avg_logprob=-2,no_speech_prob=.1)],None
+    monkeypatch.setattr(predict,'interactive_gpu_asr',lambda:Model())
+    result,warning=predict.recognize_interactive(x)
+    assert result=='hello world' and 'confidence' in warning
+    out,rate,transcript,warning=predict.regenerate_local(x)
+    assert out is None and transcript=='hello world' and warning
+    class Failed:
+        def __call__(self):raise RuntimeError("CUDA unavailable")
+        def cache_clear(self):pass
+    monkeypatch.setattr(predict,'interactive_gpu_asr',Failed())
+    monkeypatch.setattr(predict,'recognize',lambda x:'fallback')
+    assert predict.recognize_interactive(x)==('fallback','')

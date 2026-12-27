@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 import argparse
+import os
 import numpy as np
 import torch
 from ml.audio import decode,clean,wav
@@ -21,6 +22,59 @@ def recognize(x):
     if not text:
         raise ValueError('No Hindi transcript detected. Try a clearer recording.')
     return text
+
+
+_asr_dll_handle=None
+_gpu_asr_failed=False
+
+@lru_cache(maxsize=1)
+def interactive_gpu_asr():
+    """Use the existing locally installed Hindi ASR model on CUDA."""
+    global _asr_dll_handle
+    import ctranslate2
+    from faster_whisper import WhisperModel
+    if DEVICE!='cuda' or not ctranslate2.get_cuda_device_count():
+        raise RuntimeError("CUDA recognizer unavailable")
+    if 'float16' not in ctranslate2.get_supported_compute_types('cuda'):
+        raise RuntimeError("CUDA float16 unavailable")
+    # Windows PyTorch supplies the CUDA DLLs used by CTranslate2.
+    if os.name=='nt':
+        dll_dir=Path(torch.__file__).parent/'lib'
+        if _asr_dll_handle is None:
+            _asr_dll_handle=os.add_dll_directory(str(dll_dir))
+            os.environ['PATH']=str(dll_dir)+os.pathsep+os.environ.get('PATH','')
+    return WhisperModel(str(WEIGHTS/'asr'),device='cuda',compute_type='float16',local_files_only=True)
+
+
+def recognize_interactive(x,careful=True):
+    """Validation-selected whole-clip decoder; preserve the original benchmark."""
+    from ml.speech_quality import speech_spans,normalize_chunk
+    global _gpu_asr_failed
+    if DEVICE=='cuda' and not _gpu_asr_failed:
+        try:
+            model=interactive_gpu_asr()
+            segments,_=model.transcribe(normalize_chunk(x),language='hi',
+                beam_size=8 if careful else 5,task='transcribe',vad_filter=False,
+                condition_on_previous_text=False)
+            segments=list(segments)
+            text=' '.join(seg.text.strip() for seg in segments).strip()
+            if not text:
+                raise ValueError('No speech recognized. Try a clearer recording.')
+            uncertain=any(seg.avg_logprob < -1.6 or
+                (seg.no_speech_prob>.6 and seg.avg_logprob < -1) for seg in segments)
+            return text,('Recognition confidence is low. Review uncertain words before generating.' if uncertain else '')
+        except (ImportError,OSError,RuntimeError):
+            _gpu_asr_failed=True
+            interactive_gpu_asr.cache_clear()
+    spans=speech_spans(x,careful)
+    parts=[];missing=[]
+    for i,(start,end) in enumerate(spans):
+        try:parts.append(recognize(normalize_chunk(x[start:end])))
+        except ValueError:missing.append(i+1)
+    text=' '.join(parts).strip()
+    if not text:raise ValueError('No speech recognized. Try a clearer recording.')
+    warning=('No words recognized in part(s): '+', '.join(map(str,missing))+'. Review the transcript before generating voice.') if missing else ''
+    return text,warning
 
 
 @lru_cache(maxsize=2)
@@ -67,19 +121,12 @@ def load_residual_experimental(mode,mtime):
 @torch.no_grad()
 def regenerate_local(x,corrected=None,careful=True,review_only=False,keep_duration=True,original_seconds=0):
     """Interactive path: preserve words and require review for incomplete output."""
-    from ml.speech_quality import speech_spans,normalize_chunk,text_runs,spoken_digits,text_chunks,validate_text,suspicious_transcript,join_speech_parts
+    from ml.speech_quality import text_runs,spoken_digits,text_chunks,validate_text,suspicious_transcript,join_speech_parts
     transcript=(corrected or '').strip()
-    missing=[]
+    warning=''
     if not transcript:
         if x is None:raise ValueError('Record or upload a whisper first.')
-        spans=speech_spans(x,careful)
-        parts=[]
-        for i,(start,end) in enumerate(spans):
-            try:parts.append(recognize(normalize_chunk(x[start:end])))
-            except ValueError:missing.append(i+1)
-        transcript=' '.join(parts).strip()
-        if not transcript:raise ValueError('No speech recognized. Try a clearer recording.')
-    warning=('No words recognized in part(s): '+', '.join(map(str,missing))+'. Review the transcript before generating voice.') if missing else ''
+        transcript,warning=recognize_interactive(x,careful)
     if not corrected and not warning:warning=suspicious_transcript(transcript)
     if not review_only and len(transcript)>4000:
         warning='Transcript preserved in full. Split it into shorter passages for synthesis (4,000 characters per generation).'
