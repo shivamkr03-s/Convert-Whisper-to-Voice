@@ -81,6 +81,15 @@ class TestCore(unittest.TestCase):
             self.assertIn(row['normal'],z.namelist())
             self.assertEqual(row['transcript'],store.PROMPTS['HI0001']['transcript'])
         self.assertEqual(len(json.loads(store.export('json'))),1)
+        import base64, uuid
+        training=json.loads(store.export('training-json'))
+        self.assertEqual(training['format'],'swarai-pairs-v1')
+        item=training['pairs'][0]
+        self.assertTrue(item['consent'])
+        self.assertEqual(item['sentence_id'],'HI0001')
+        self.assertEqual(item['speaker'],str(uuid.uuid5(uuid.NAMESPACE_URL,'swarai-local:'+s)))
+        for kind in ('normal','whisper'):
+            decode(base64.b64decode(item[kind],validate=True))
         self.assertEqual(store.remove(s,True)['deleted'],2)
         self.assertEqual(store.stats()['pairs'],0)
         self.assertFalse(list(store.HOME.rglob('*.wav')))

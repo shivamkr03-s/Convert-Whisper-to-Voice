@@ -46,11 +46,15 @@ class Clip(BaseModel):
     audio:str=Field(max_length=16_000_000,description='Base64 audio without data URI prefix')
 
 
-class Conversion(Clip):
+class Conversion(BaseModel):
+    audio:str|None=Field(default=None,max_length=16_000_000)
     method:Literal['dsp','regen','baseline','conformer','proposed','baseline_exp','conformer_exp','proposed_exp','baseline_residual_exp','conformer_residual_exp','proposed_residual_exp']
     denoise:bool=True
     save:bool=False
     keepDuration:bool=True
+    transcript:str|None=Field(default=None,max_length=20000)
+    careful:bool=True
+    reviewOnly:bool=False
 
 
 class Speaker(BaseModel):

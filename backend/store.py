@@ -1,5 +1,7 @@
 """Local single-user repository. Keep the data directory outside synced projects."""
 import csv
+import base64
+import uuid
 import hashlib
 import io
 import json
@@ -126,6 +128,15 @@ def export(fmt):
                      consent=True,split=mapping[r['speaker']]) for r in records]
         if not rows:
             raise ValueError('No pairs to export')
+        if fmt=='training-json':
+            # Explicit private export only, compatible with the existing intake.
+            # Stable pseudonym keeps a local speaker together in future exports.
+            pairs=[]
+            for row in rows:
+                pairs.append(dict(speaker=str(uuid.uuid5(uuid.NAMESPACE_URL,'swarai-local:'+row['speaker'])),
+                    sentence_id=row['sentence'],transcript=row['transcript'],condition=row['condition'],consent=True,
+                    **{kind:base64.b64encode((HOME/row[kind]).read_bytes()).decode() for kind in ('normal','whisper')}))
+            return json.dumps({'format':'swarai-pairs-v1','pairs':pairs},ensure_ascii=False).encode()
         if fmt=='json':
             return json.dumps(rows,ensure_ascii=False).encode()
         buf = io.StringIO()

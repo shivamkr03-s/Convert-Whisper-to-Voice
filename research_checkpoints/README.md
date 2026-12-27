@@ -7,7 +7,7 @@ Training source: [SPRINGLab/IndicVoices-R_Hindi](https://huggingface.co/datasets
 ## Run in the local workspace
 
 1. Clone the repo and use the existing setup.bat / Python 3.11 environment.
-2. From the project root, run `.venv\Scripts\python.exe -m scripts.download --pinned asr tts hifigan wavlm ecapa` (review each third-party license first).
+2. From the project root, run `.venv\Scripts\python.exe -m scripts.download --pinned asr tts tts_en hifigan wavlm ecapa` (review each third-party license first).
 3. Run `.venv\Scripts\python.exe -m scripts.install_published_pilots` to copy the exact hash-checked experimental checkpoints into the local results folders. Existing differing files are never overwritten.
 4. Run start_project.bat, open http://127.0.0.1:8000 and select a residual synthetic pilot. They remain separate from the unavailable real-paired methods.
 

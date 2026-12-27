@@ -3,7 +3,12 @@ setlocal
 cd /d "%~dp0"
 echo SwarAI local synthetic research pilot. This is NOT a real-whisper validated model.
 echo Setup downloads public component models and dependencies once. No recording is uploaded.
-if not exist frontend\dist\index.html goto missing
+if not exist frontend\dist\index.html (
+ pushd frontend
+ call npm.cmd install || (popd & goto failed)
+ call npm.cmd run build:research || (popd & goto failed)
+ popd
+)
 set "PY=.venv\Scripts\python.exe"
 if exist "%PY%" (
  "%PY%" -c "import torch,torchaudio,transformers,speechbrain,librosa,fastapi,faster_whisper" 2>nul && goto components
@@ -19,8 +24,11 @@ if not exist "%PY%" (
 set HF_HUB_DOWNLOAD_TIMEOUT=180
 set HF_HUB_ETAG_TIMEOUT=60
 set HF_HUB_DISABLE_XET=1
-"%PY%" -m scripts.download --pinned asr tts hifigan wavlm ecapa || goto failed
+"%PY%" -m scripts.download --pinned asr tts tts_en hifigan wavlm ecapa || goto failed
 "%PY%" -c "import torch; print('Compute:',torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU')" || goto failed
+if exist research_checkpoints\manifest.json (
+ "%PY%" -m scripts.install_published_pilots || goto failed
+)
 echo Setup finished. Run Start-Research-Pilot.bat.
 pause
 exit /b 0

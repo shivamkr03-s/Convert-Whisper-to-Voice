@@ -26,7 +26,7 @@ def main():
             key=(speaker,sid)
             if key in seen: raise ValueError('Duplicate sentence for speaker')
             seen.add(key)
-            row={'speaker':speaker,'sentence_id':sid,'transcript':str(r['transcript']).strip(),'condition':'quiet','consent':'true'}
+            row={'speaker':speaker,'sentence_id':sid,'transcript':str(r['transcript']).strip(),'condition':r.get('condition') if r.get('condition') in ('quiet','indoor','outdoor','other') else 'quiet','consent':'true'}
             if not row['transcript']: raise ValueError('Missing transcript')
             for kind in ('normal','whisper'):
                 data=decode(r[kind]); digest=hashlib.sha256(data).hexdigest()

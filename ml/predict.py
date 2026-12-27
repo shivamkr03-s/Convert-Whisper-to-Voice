@@ -23,10 +23,10 @@ def recognize(x):
     return text
 
 
-@lru_cache(maxsize=1)
-def tts():
+@lru_cache(maxsize=2)
+def tts(language="hi"):
     from transformers import VitsModel,AutoTokenizer
-    path=WEIGHTS/'tts'
+    path=WEIGHTS/('tts_en' if language=='en' else 'tts')
     return AutoTokenizer.from_pretrained(path,local_files_only=True),VitsModel.from_pretrained(
         path,local_files_only=True).to(DEVICE).eval()
 
@@ -63,6 +63,50 @@ def load_residual_experimental(mode,mtime):
     model.load_state_dict(checkpoint['model'])
     return model.to(DEVICE).eval(),c
 
+
+@torch.no_grad()
+def regenerate_local(x,corrected=None,careful=True,review_only=False,keep_duration=True,original_seconds=0):
+    """Interactive path: preserve words and require review for incomplete output."""
+    from ml.speech_quality import speech_spans,normalize_chunk,text_runs,spoken_digits,text_chunks,validate_text
+    transcript=(corrected or '').strip()
+    missing=[]
+    if not transcript:
+        if x is None:raise ValueError('Record or upload a whisper first.')
+        spans=speech_spans(x,careful)
+        parts=[]
+        for i,(start,end) in enumerate(spans):
+            try:parts.append(recognize(normalize_chunk(x[start:end])))
+            except ValueError:missing.append(i+1)
+        transcript=' '.join(parts).strip()
+        if not transcript:raise ValueError('No speech recognized. Try a clearer recording.')
+    warning=('No words recognized in part(s): '+', '.join(map(str,missing))+'. Review the transcript before generating voice.') if missing else ''
+    if not review_only and len(transcript)>4000:
+        warning='Transcript preserved in full. Split it into shorter passages for synthesis (4,000 characters per generation).'
+    if review_only or warning:return None,16000,transcript,warning
+    validate_text(transcript)
+    runs=text_runs(transcript)
+    if any(lang=='en' for lang,_ in runs) and not (WEIGHTS/'tts_en'/'.ready').is_file():
+        return None,16000,transcript,'English words detected. Install the English TTS component with Setup-Research-Pilot.bat, or use the hosted bilingual mode; no words were silently dropped.'
+    audio=[];rate=0
+    for lang,part in runs:
+        tokenizer,model=tts(lang)
+        for chunk in text_chunks(spoken_digits(part,lang)):
+            tokens=tokenizer(chunk,return_tensors='pt').to(DEVICE)
+            if tokens.input_ids.shape[-1]<3:raise ValueError('A transcript segment cannot be synthesized; edit it instead of dropping words.')
+            sample=model(**tokens).waveform[0].cpu().numpy()
+            if not np.isfinite(sample).all() or len(sample)==0 or float(np.std(sample))<1e-7:raise ValueError('Invalid neural synthesis output.')
+            sample_rate=model.config.sampling_rate
+            if rate and sample_rate!=rate:raise ValueError('The language models have different output rates.')
+            rate=sample_rate;audio.append(sample.astype(np.float32))
+    if not audio:raise ValueError('No supported text to synthesize.')
+    y=np.concatenate([a for i,v in enumerate(audio) for a in ((np.zeros(round(rate*.14),np.float32),v) if i else (v,))])
+    duration=len(y)/rate
+    shorter=original_seconds>=3 and duration<original_seconds*.67
+    if shorter and not corrected and keep_duration:
+        return None,rate,transcript,'Generated speech is substantially shorter. Review every word, then Generate from transcript; no shortened audio was returned.'
+    if any(lang=='en' for lang,_ in runs):warning='Mixed Hindi-English text uses separate neural voices; original speaker identity is not preserved.'
+    if shorter:warning=(warning+' ' if warning else '')+'Verify the transcript; speaking pace can differ.'
+    return y,rate,transcript,warning
 
 @torch.no_grad()
 def predict(x,mode):

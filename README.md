@@ -45,7 +45,7 @@ $py = ".\.venv\Scripts\python.exe"
 & $py -c "import torch,torchaudio;print(torch.__version__,torchaudio.__version__,torch.cuda.is_available());print(torch.cuda.get_device_name() if torch.cuda.is_available() else 'CPU')"
 ~~~
 
-The 6 GB laptop preset uses one item per batch, eight accumulation steps and 384-frame training crops. Full alignment and validation still use full utterances. Prefer 3–6 second takes. Set $env:SWAR_DEVICE="cpu" before starting the server or trainer to force CPU. Use a single inference worker. Restart after changing model files. The local ASR component uses CPU int8.
+The 6 GB laptop preset uses one item per batch, eight accumulation steps and 384-frame training crops. Full alignment and validation still use full utterances. Prefer 3–6 second takes. Set $env:SWAR_DEVICE="cpu" before starting the server or trainer to force CPU. Use a single inference worker. Restart after changing model files. The local ASR component uses CPU int8. The reviewed Hindi/English TTS and all installed residual mapper/vocoder paths use the selected GPU when available. On the hosted site choose a GPU method to open its local workspace; re-upload the clip locally.
 
 ### Install public models
 

@@ -1,0 +1,63 @@
+"""Interactive local speech coverage and reviewed bilingual TTS; benchmark recognizer unchanged."""
+import re
+import unicodedata
+import numpy as np
+from ml.audio import SR
+
+def speech_spans(x, careful=True):
+    if not careful or len(x)<4*SR:return [(0,len(x))]
+    hop=320
+    rms=np.array([np.sqrt(np.mean(x[i:i+hop]**2)) for i in range(0,len(x),hop)])
+    p90,floor=np.percentile(rms,[90,15])
+    if p90<.00015:return [(0,len(x))]
+    threshold=max(.00006,min(p90*.22,max(p90*.055,floor*2.2)))
+    pauses=[];i=0
+    while i<len(rms):
+        if rms[i]>threshold:i+=1;continue
+        start=i
+        while i<len(rms) and rms[i]<=threshold:i+=1
+        if i-start>=12 and start>0 and i<len(rms):pauses.append((i+start)*hop//2)
+    cuts=[0]
+    for at in pauses:
+        if len(cuts)>=5:break
+        if at-cuts[-1]>=2.2*SR and len(x)-at>=1.4*SR:cuts.append(at)
+    cuts.append(len(x))
+    return list(zip(cuts,cuts[1:]))
+
+def normalize_chunk(x):
+    y=x-np.mean(x)
+    gain=min(24,.92/max(float(abs(y).max()),1e-9),.09/max(float(np.sqrt(np.mean(y*y))),1e-9))
+    return (y*gain).astype(np.float32)
+
+def text_runs(text, preferred='hi'):
+    tokens=re.findall(r"[\u0900-\u097f]+|[A-Za-z]+(?:['-][A-Za-z]+)*|[^\u0900-\u097fA-Za-z]+",text.strip())
+    runs=[];pending=''
+    for token in tokens:
+        lang='hi' if re.search(r'[\u0900-\u097f]',token) else 'en' if re.search('[A-Za-z]',token) else None
+        if not lang:pending+=token;continue
+        if runs and runs[-1][0]==lang:runs[-1]=(lang,runs[-1][1]+pending+token)
+        else:
+            if runs:runs[-1]=(runs[-1][0],runs[-1][1]+pending)
+            runs.append((lang,token if len(runs) else pending+token))
+        pending=''
+    if runs:runs[-1]=(runs[-1][0],runs[-1][1]+pending)
+    return [(lang,s.strip()) for lang,s in (runs or [(preferred,text)]) if s.strip()]
+
+def spoken_digits(text,lang):
+    words=['शून्य','एक','दो','तीन','चार','पाँच','छह','सात','आठ','नौ'] if lang=='hi' else ['zero','one','two','three','four','five','six','seven','eight','nine']
+    return ' '.join(re.sub(r'[0-9०-९]+',lambda m:' '+' '.join(words[int(c)] for c in m.group())+' ',text).split())
+
+def text_chunks(text, limit=140):
+    chunks=[];current=''
+    for word in text.split():
+        if current and len(current)+1+len(word)>limit:chunks.append(current);current=''
+        current+=(' ' if current else '')+word
+    if current:chunks.append(current)
+    return chunks
+
+def validate_text(text):
+    if not text.strip():raise ValueError('Enter or review the transcript first.')
+    if any(unicodedata.category(c)[0] in 'LM' and not(c.isascii() or '\u0900'<=c<='\u097f') for c in text):
+        raise ValueError('Unsupported script detected. Review in Devanagari Hindi or English before generating.')
+    if not re.search(r'[A-Za-z\u0900-\u097f]',text):
+        raise ValueError('No supported spoken text. Review the transcript.')

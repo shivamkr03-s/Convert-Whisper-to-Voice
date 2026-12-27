@@ -10,3 +10,14 @@
 The transcript editor no longer has the prior 500-character cap. Review-only displays the complete recognized text. A separate 4,000-character synthesis budget never truncates it; it tells the user to split long edited passages. Inputs over 30 seconds are rejected rather than silently clipped.
 
 Live browser regression: accepted a 28.51225-second composite of five licensed Hindi validation utterances; the pause-aware recognizer ran all five parts without error and returned 342 transcript characters, including the final reference phrase substantially intact. An independent 1,065-character editor input retained every character and its final marker. This verifies completeness behavior for the tested case, not perfect ASR accuracy.
+
+
+## Local GPU workspace and hosted handoff (27 Dec 2026)
+
+The hosted method selector lists the three trained residual architectures as explicit **open local GPU workspace** choices. Selecting one preserves the browser input, gives a user-clicked localhost link with an allowlisted method query, and does not send any audio or API requests to the local server. Upload the clip again in the local workspace. The local selector shows only runtime-ready methods, distinguishes residual and legacy synthetic pilots, and separately reports the number of real-pair validated methods. The local backend retains localhost-only access. Startup now reuses an already healthy service instead of launching a conflicting server.
+
+Local regeneration now uses pause-aware, gain-only coverage, full editable transcript review, Hindi-focused local ASR, and separate official Hindi/English MMS TTS for reviewed mixed-language text. English component pinned to c71de0fe7204c83f1c10820a7d696d0b450048ba (CC BY-NC 4.0). No unsupported words are silently removed; output is withheld when automatic transcript coverage or duration is suspicious. Duration matching is pitch-preserving and optional; review is essential, not an accuracy guarantee. The original reference benchmark recognizer and training/evaluation code remain unchanged.
+
+Actual private test (no audio or transcript retained): the previously supplied 8.688 s MP3 yielded 8.688 s valid WAV from each of the three residual methods. A separate reviewed generic mixed-language text synthesis with that duration produced 8.688 s audio and exact submitted text. Actual MP3 review-only produced editable text (accuracy not established); the licensed 28.512 s validation input produced 335-character local transcript and recognized the final phrase's key word. Test-only recordings were not used in training and are not published. Real whisper quality is not validated.
+
+Local Dataset Studio supports an explicit private training export compatible with the intake importer. The export contains consented voice recordings: keep it private and outside synced directories unless separately authorized. Public source and synthetic weights only; no authentic recordings.

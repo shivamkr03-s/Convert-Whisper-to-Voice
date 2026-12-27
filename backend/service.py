@@ -96,6 +96,7 @@ def available():
         return all((MODELS/n/'.ready').exists() for n in names)
     return {'dsp':True,
             'asr':bool(util.find_spec('faster_whisper') and has('asr')),
+            'tts_en':bool(neural and has('tts_en')),
             'regen':bool(neural and util.find_spec('faster_whisper') and has('asr','tts')),
             **{m:neural and validated_checkpoint(m) and has('hifigan')
                and (m!='proposed' or has('wavlm','ecapa')) for m in DIRECT},
@@ -125,36 +126,47 @@ def unpack(data):
     return base64.b64decode(data,validate=True)
 
 
-def run(key,raw,method,denoise,save,keep_duration=True):
+def run(key,raw,method,denoise,save,keep_duration=True,corrected=None,careful=True,review_only=False):
     job = jobs[key]
     start = time.perf_counter()
     try:
         job.update(stage='Preprocessing')
-        original = decode(raw)
-        x = clean(original,denoise,trim=not (method=='dsp' and keep_duration))
-        job.update(stage='Synthesizing')
-        transcript = ''
-        if method=='dsp':
-            y,rate = harmonic(x),SR
+        original=decode(raw) if raw is not None else None
+        original_seconds=len(original)/SR if original is not None else 0
+        warning='';transcript=''
+        if method=='regen':
+            job.update(stage='Recognizing / synthesizing')
+            from ml.predict import regenerate_local
+            # Gain-only full recording preserves weak consonants and all pauses.
+            x=clean(original,False,trim=False) if original is not None else None
+            y,rate,transcript,warning=regenerate_local(x,corrected,careful,review_only,keep_duration,original_seconds)
+            if y is None:
+                job.update(stage='Done',transcript=transcript,warning=warning,seconds=round(time.perf_counter()-start,3))
+                return
         else:
-            from ml.predict import predict
-            y,rate,transcript = predict(x,method)
-        warning=''
-        original_seconds=len(original)/SR
+            if original is None:raise ValueError('Upload audio first.')
+            # The learned mappers were trained on trimmed signals; preserve their
+            # input distribution, then match duration without cutting words.
+            x=clean(original,denoise,trim=not(method=='dsp' and keep_duration))
+            job.update(stage='Synthesizing')
+            if method=='dsp':y,rate=harmonic(x),SR
+            else:
+                from ml.predict import predict
+                y,rate,transcript=predict(x,method)
         result_seconds=len(y)/rate
         if keep_duration and result_seconds<original_seconds:
             y=preserve_duration(y,rate,original_seconds)
-            warning='Duration matched to your input. Speech may sound slower; verify the content.'
-        result = wav(y,rate)
-        elapsed = round(time.perf_counter()-start,3)
-        if save:
+            warning=(warning+' ' if warning else '')+'Duration matched to your input. Speech may sound slower; verify the content.'
+        result=wav(y,rate)
+        elapsed=round(time.perf_counter()-start,3)
+        if save and original is not None:
             store.remember(key,method,transcript,elapsed,wav(original),result)
         job.update(output=b64(result),rate=rate,seconds=elapsed,transcript=transcript,warning=warning,stage='Done')
     except Exception as e:
         logging.exception('Inference failure')
         job.update(stage='Error',error=str(e) if isinstance(e,ValueError) else 'Inference failed. Check installed models and server log.')
     finally:
-        job['expires'] = time.time()+300
+        job['expires']=time.time()+300
 
 
 def prune():
@@ -179,9 +191,9 @@ def dispatch(verb,path,q,d):
             return list(store.PROMPTS.values())[int(q.get('index',0))%len(store.PROMPTS)]
         if path=='dataset/export':
             ext=q.get('format','zip')
-            if ext not in ('zip','csv','json'):
+            if ext not in ('zip','csv','json','training-json'):
                 raise ValueError('Unknown format')
-            return store.export(ext),'dataset.'+ext
+            return store.export(ext),('SwarAI-private-paired-recordings-local.json' if ext=='training-json' else 'dataset.'+ext)
         if path.startswith('model/'):
             if path not in ('model/metrics','model/training-history'):
                 raise KeyError()
@@ -221,18 +233,23 @@ def dispatch(verb,path,q,d):
             return store.save_pair(d['speaker'],d['sentence'],d['condition'],
                                    {k:unpack(d[k]) for k in ('normal','whisper')})
         if path.startswith('audio/'):
-            raw=unpack(d.get('audio'))
             if path=='audio/convert':
                 method=d.get('method')
                 if method not in (*DIRECT,*EXPERIMENTAL,*RESIDUAL_EXPERIMENTAL,'regen','dsp') or not available()[method]:
                     raise ValueError('Model unavailable. Install its weights first.')
+                corrected=d.get('transcript')
+                review_only=d.get('reviewOnly') is True
+                if method!='regen' and (corrected or review_only):raise ValueError('Transcript review is available for ASR + TTS only.')
+                raw=unpack(d['audio']) if d.get('audio') else None
+                if raw is None and (method!='regen' or not corrected or review_only):raise ValueError('Upload audio first.')
                 with lock:
                     if len(jobs)>=32 or sum('expires' not in v for v in jobs.values())>=4:
                         raise ValueError('Queue full. Retry shortly.')
                     key=secrets.token_hex(16)
                     jobs[key]={'stage':'Queued'}
-                    pool.submit(run,key,raw,method,d.get('denoise',True),d.get('save') is True,d.get('keepDuration',True))
+                    pool.submit(run,key,raw,method,d.get('denoise',True),d.get('save') is True,d.get('keepDuration',True),corrected,d.get('careful',True),review_only)
                     return {'id':key}
+            raw=unpack(d.get('audio'))
             x=decode(raw)
             if path in ('audio/upload','audio/record','audio/preprocess'):
                 return {'audio':b64(wav(clean(x) if path.endswith('preprocess') else x)), 'rate':SR}

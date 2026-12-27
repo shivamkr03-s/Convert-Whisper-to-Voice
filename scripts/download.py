@@ -8,6 +8,7 @@ from huggingface_hub import snapshot_download, model_info
 repos={
  'asr':'collabora/faster-whisper-small-hindi',
  'tts':'facebook/mms-tts-hin',
+ 'tts_en':'facebook/mms-tts-eng',
  'wavlm':'microsoft/wavlm-base-plus',
  'ecapa':'speechbrain/spkrec-ecapa-voxceleb',
  'hifigan':'speechbrain/tts-hifigan-ljspeech'
