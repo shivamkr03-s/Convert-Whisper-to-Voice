@@ -8,7 +8,8 @@ export function decodeWav(base64:string){
  let peak=0,rms=0
  for(let i=0;i<n;i++){const v=d.getInt16(44+2*i,true)/32768;x[i]=v;peak=Math.max(peak,Math.abs(v));rms+=v*v}
  if(peak<.002||Math.sqrt(rms/n)<.00015)throw Error('Recording is too quiet. Move closer to the microphone.')
- const gain=Math.min(12,.85/peak)
+ // Normalization happens after conditioning. Only lift very quiet clips here.
+ const gain=peak<.05?Math.min(12,.05/peak):1
  for(let i=0;i<n;i++)x[i]*=gain
  return x
 }
@@ -59,14 +60,14 @@ async function execute(data:any,progress:Progress,transfer:Transferable[]=[]):Pr
 }
 export function prepareSpeech(language:'hi'|'en',progress:Progress,small=false){return warm('prepare-asr',language,progress,small&&language==='hi')}
 export function prepareVoice(language:'hi'|'en',progress:Progress){return warm('prepare-voice',language,progress)}
-export async function regenerate(audio:string|undefined,language:'hi'|'en',corrected:string|undefined,progress:Progress,onTranscript?:(text:string)=>void,careful=true,reviewOnly=false,keepDuration=false,compare=false,small=false){
+export async function regenerate(audio:string|undefined,language:'hi'|'en',corrected:string|undefined,progress:Progress,onTranscript?:(text:string)=>void,careful=true,reviewOnly=false,keepDuration=false,compare=false,small=false,recheck=false){
  const start=performance.now()
  let transcript=corrected?.trim()||'',warning='',alternative='',inputSeconds=audio?(atob(audio).length-44)/32000:0
  if(!transcript){
   if(!audio)throw Error('Record or upload a whisper first.')
   const samples=decodeWav(audio)
   progress('Loading speech recognizer (first use downloads model)')
-  const result=await execute({task:'asr',samples,language,careful,compare,small:small&&language==='hi'},progress,[samples.buffer])
+  const result=await execute({task:'asr',samples,language,careful,compare,recheck,small:small&&language==='hi'},progress,[samples.buffer])
   transcript=String(result.text||'').trim()
   if(!transcript)throw Error('No speech recognized. Try a clearer whisper.')
   alternative=String(result.alternative||'')

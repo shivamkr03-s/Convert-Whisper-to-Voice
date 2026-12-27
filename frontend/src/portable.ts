@@ -17,7 +17,7 @@ export function local(path:string,body:any,verb:string){
  if(path==='audio/convert'&&body.method==='regen'&&browserNeural){
  const job:any={id:'portable-'+(++serial),stage:'Preparing neural conversion'}
  pending=job
- void import('./neural').then(m=>pending!==job?undefined:m.regenerate(body.audio,body.language==='en'?'en':'hi',body.transcript,(s:string)=>{job.stage=s},(s:string)=>{job.transcript=s},body.careful!==false,!!body.reviewOnly,!!body.keepDuration,!!body.compare,!!body.small)).then(r=>Object.assign(job,r)).catch(e=>Object.assign(job,{stage:'Error',error:String(e)}))
+ void import('./neural').then(m=>pending!==job?undefined:m.regenerate(body.audio,body.language==='en'?'en':'hi',body.transcript,(s:string)=>{job.stage=s},(s:string)=>{job.transcript=s},body.careful!==false,!!body.reviewOnly,!!body.keepDuration,!!body.compare,!!body.small,!!body.recheck)).then(r=>Object.assign(job,r)).catch(e=>Object.assign(job,{stage:'Error',error:String(e)}))
  return {id:pending.id}
  }
  if(path!=='audio/convert'||body.method!=='dsp')throw Error('Start the local server for this format or feature.')

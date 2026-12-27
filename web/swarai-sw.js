@@ -1,4 +1,4 @@
-const CACHE="swarai-shell-3cf34694c0c594b4";const ASSETS=["/index.html","/swarai.webmanifest","/swarai-icon-192.png","/swarai-icon-512.png","/assets/index-Bd0oSt6a.css","/assets/index-CDOU4Swt.js","/assets/neural-CKbrVkDd.js","/assets/neural-worker-e7W-ES3z.js"];
+const CACHE="swarai-shell-6f1e873ba940b5e6";const ASSETS=["/index.html","/swarai.webmanifest","/swarai-icon-192.png","/swarai-icon-512.png","/assets/index-DXwa9BaX.css","/assets/index-YMyGyWA-.js","/assets/neural-CIZhsnBO.js","/assets/neural-worker-HYVrWWor.js"];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS))));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('swarai-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{

@@ -153,3 +153,9 @@ body.light .hero h1 span{background:linear-gradient(95deg,#594be0,#176f90);backg
 .review-card textarea{font-size:17px;line-height:1.65}
 .progress-panel .row{flex-wrap:wrap}
 @media(max-width:480px){.review-card .btn,.convert-action{min-height:46px;width:100%}.review-card .row{flex-wrap:wrap}}
+
+.word-check{display:grid;gap:8px;margin:14px 0 6px;padding-top:12px;border-top:1px solid var(--edge);grid-template-columns:minmax(0,1fr)}
+.word-check p{white-space:pre-wrap;font-size:17px;line-height:1.85}
+.word-check mark{background:#ffdf95;color:#342004;padding:2px 3px;border-radius:4px}
+.word-check .btn{white-space:normal;overflow-wrap:anywhere;max-width:100%;height:auto;min-height:44px;text-align:left}
+.word-check .row{justify-content:flex-start}

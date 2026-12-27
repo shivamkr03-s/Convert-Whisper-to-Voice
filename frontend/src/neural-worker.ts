@@ -74,7 +74,7 @@ scope.onmessage=async({data}:MessageEvent)=>{
    const result=await recognizeSpeech(input,async samples=>{
     const decoded=await service.transcribe(samples,undefined,{language:lang,translate:false,threads:2})
     return decoded.segments
-   },data.careful!==false,send,{raw:data.samples,language:lang,compare:data.compare===true})
+   },data.careful!==false,send,{raw:data.samples,language:lang,compare:data.compare===true,recheck:data.recheck===true})
    scope.postMessage({done:true,...result})
    return
   }

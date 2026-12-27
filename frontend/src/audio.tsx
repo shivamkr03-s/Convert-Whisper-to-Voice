@@ -22,28 +22,31 @@ function encode(a:ArrayBuffer){
 export async function prepare(file:Blob,name:string):Promise<Clip>{
  if(!file.size)throw Error('This file is empty.')
  if(file.size>12000000)throw Error('12 MB maximum')
- const buf=await file.arrayBuffer(),ctx=new AudioContext()
- try{
-  const audio=await ctx.decodeAudioData(buf.slice(0)).catch(()=>null)
-  if(!audio){
-   if(portable)throw Error('This browser cannot decode this audio file. Try a PCM WAV or MP3.')
-   const r=await api('audio/upload',{audio:encode(buf)})
-   return {audio:r.audio,name,source:file,seconds:(atob(r.audio).length-44)/32000,rate:16000}
-  }
-  const sampleCount=inputSampleCount(audio.duration)
+ // Decode at the recognizer's rate directly. Going through the hardware
+ // sample rate first can change consonants even in native 16 kHz WAVs.
+ const buf=await file.arrayBuffer(),ctx=new OfflineAudioContext(1,1,16000)
+ const audio=await ctx.decodeAudioData(buf.slice(0)).catch(()=>null)
+ if(!audio){
+  if(portable)throw Error('This browser cannot decode this audio file. Try a PCM WAV or MP3.')
+  const r=await api('audio/upload',{audio:encode(buf)})
+  return {audio:r.audio,name,source:file,seconds:(atob(r.audio).length-44)/32000,rate:16000}
+ }
+ const sampleCount=inputSampleCount(audio.duration)
+ let x=audio.getChannelData(0)
+ if(audio.numberOfChannels!==1){
   const offline=new OfflineAudioContext(1,sampleCount,16000)
   const node=offline.createBufferSource()
   node.buffer=audio;node.connect(offline.destination);node.start()
-  const x=(await offline.startRendering()).getChannelData(0)
-  const clipped=inspectSignal(x)
-  const arr=new ArrayBuffer(44+x.length*2),d=new DataView(arr)
-  function word(i:number,s:string){[...s].forEach((ch,k)=>d.setUint8(i+k,ch.charCodeAt(0)))}
-  word(0,'RIFF');word(8,'WAVEfmt ');word(36,'data')
-  for(const [i,v] of [[4,arr.byteLength-8],[16,16],[24,16000],[28,32000],[40,x.length*2]])d.setUint32(i,v,true)
-  for(const [i,v] of [[20,1],[22,1],[32,2],[34,16]])d.setUint16(i,v,true)
-  x.forEach((v,i)=>d.setInt16(44+i*2,Math.max(-1,Math.min(1,v))*32767,true))
-  return {name,clipped,source:file,seconds:x.length/16000,rate:16000,audio:encode(arr)}
- }finally{await ctx.close()}
+  x=(await offline.startRendering()).getChannelData(0)
+ }
+ const clipped=inspectSignal(x)
+ const arr=new ArrayBuffer(44+x.length*2),d=new DataView(arr)
+ function word(i:number,s:string){[...s].forEach((ch,k)=>d.setUint8(i+k,ch.charCodeAt(0)))}
+ word(0,'RIFF');word(8,'WAVEfmt ');word(36,'data')
+ for(const [i,v] of [[4,arr.byteLength-8],[16,16],[24,16000],[28,32000],[40,x.length*2]])d.setUint32(i,v,true)
+ for(const [i,v] of [[20,1],[22,1],[32,2],[34,16]])d.setUint16(i,v,true)
+ x.forEach((v,i)=>d.setInt16(44+i*2,Math.max(-32768,Math.min(32767,Math.round(v*32768))),true))
+ return {name,clipped,source:file,seconds:x.length/16000,rate:16000,audio:encode(arr)}
 }
 export function Player({clip,remove,t}:{clip:Clip,remove?:()=>void,t:T}){
  const [audio,set]=useState<HTMLAudioElement|null>(null)

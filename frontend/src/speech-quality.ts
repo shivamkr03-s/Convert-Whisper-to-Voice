@@ -75,7 +75,10 @@ function activeSpeech(x:Float32Array){
 function segmentText(segments:RecognizedSegment[]){
  // Whisper can emit these explicit non-speech markers; never pass them into TTS.
  // Match bracketed whole segments only, so real spoken content is retained.
- return segments.filter(s=>!/^\s*[\[(]\s*(?:blank_audio|no speech|silence|music|applause|inaudible|noise|unintelligible)\s*[\])]\s*$/iu.test(s.text))
+ return segments.map(s=>({...s,text:s.text
+  .replace(/<\|(?:startoftranscript|endoftext|hi|en|transcribe|notimestamps|nospeech|\d+\.\d+)\|>/giu,' ')
+  .replace(/\[(?:BLANK_AUDIO|NO_SPEECH)\]/giu,' ')
+  .replace(/\s+/gu,' ').trim()})).filter(s=>s.text&&!/^\s*[\[(]\s*(?:blank_audio|no speech|silence|music|applause|inaudible|noise|unintelligible)\s*[\])]\s*$/iu.test(s.text))
 }
 export function unsupportedSpeech(text:string){
  return /\uFFFD/u.test(text)||/[\p{L}\p{M}]/u.test(text.replace(/[A-Za-z\u0900-\u097f]/gu,''))
@@ -89,27 +92,40 @@ export function recognitionWarning(samples:Float32Array,segments:RecognizedSegme
  const active=activeSpeech(samples).filter(f=>f.active)
  const seconds=active.length*.02
  const words=text.match(/[\p{L}\p{M}\p{N}]+/gu)||[]
- if(seconds>=5&&words.length<=2)return 'Very few words recognized despite several seconds of audible input. Check the transcript.'
- if(words.length>Math.max(18,seconds*7+8))return 'Unusually many words recognized for the recording length. Check for inserted words.'
+ if(/(?:\uFFFD|<\|[^>]*\|>|(?:^|\s)[\u0900-\u0903\u093c-\u094d])/u.test(text))return 'Incomplete characters in the draft. Check the original words.'
  const timed=retained.filter(s=>Number.isFinite(s.timeStart)&&Number.isFinite(s.timeEnd)&&s.timeEnd!>s.timeStart!)
  // Do not infer a coverage failure when a decoder does not return timestamps.
  if(timed.length&&seconds>=1.5){
   const last=Math.max(...timed.map(s=>s.timeEnd!))/1000
+  const first=Math.min(...timed.map(s=>s.timeStart!))/1000
+  if(active.filter(f=>f.time<first-.34).length>=20)return 'Audible speech before the first recognized phrase. Check the opening words.'
   const tail=active.filter(f=>f.time>last+.34)
   if(tail.length>=20)return 'Audible speech outside the last recognized phrase. Check the final words.'
 
   const uncovered=active.filter(f=>!timed.some(s=>f.time>=s.timeStart!/1000-.4&&f.time<=s.timeEnd!/1000+.4)).length*.02
   if(uncovered>=1.8&&uncovered>=seconds*.35)return 'Some audible parts appear outside the recognized time spans. Review for missing words.'
  }
+ if(seconds>=3.4&&words.length<seconds*.82)return 'Very few words recognized despite several seconds of audible input. Check the transcript.'
+ if(words.length>Math.max(9,seconds*6+4))return 'Unusually many words recognized for the recording length. Check for inserted words.'
  return ''
 }
 export async function recognizeSpeech(samples:Float32Array,decode:RecognitionDecoder,careful=true,progress?:(message:string)=>void,
- options:{raw?:Float32Array,compare?:boolean,language?:'en'|'hi'}={}){
+ options:{raw?:Float32Array,compare?:boolean,recheck?:boolean,language?:'en'|'hi'}={}){
  const check=(input:Float32Array,segments:RecognizedSegment[])=>{
   const text=segmentText(segments).map(x=>x.text).join(' ')
   const wrongLanguage=options.language==='hi'&&!/[अ-ह]/u.test(text)&&/[a-z]/i.test(text)
     ||options.language==='en'&&/[अ-ह]/u.test(text)
   return recognitionWarning(input,segments)||(wrongLanguage?'Check the speech language and spelling before generating.':'')
+ }
+ // A user-requested recheck already has a draft. Decode only the new
+ // reading. Add context on the analysis copy without cutting the last word.
+ if(options.recheck){
+  progress?.('Rechecking words against your recording')
+  const lead=Math.max(0,Math.min(RATE*.24,30*RATE-samples.length))
+  const x=new Float32Array(samples.length+lead)
+  x.set(lead?samples:options.raw&&options.raw!==samples?options.raw:conditionHindiWhisper(samples),lead)
+  const segments=await decode(normalizeChunk(x))
+  return {text:segmentText(segments).map(s=>s.text).join(' ').trim(),missing:[],parts:1,warning:check(x,segments)}
  }
  progress?.('Recognizing full recording (one pass)')
  const whole=await decode(normalizeChunk(samples))
@@ -117,7 +133,7 @@ export async function recognizeSpeech(samples:Float32Array,decode:RecognitionDec
  const warning=check(samples,whole)
  // Fast mode always performs exactly one pass. Adaptive mode only retries a
  // visibly suspicious output, never splitting a good full-context decode.
- const spans=warning&&careful?planSpeechChunks(samples,true,3):[]
+ const spans=warning&&careful&&!options.compare?planSpeechChunks(samples,true,3):[]
  // For continuous speech there is no safe split. Retry from the unfiltered
  // waveform with extra leading context, keeping the entire clip within 30 s.
  if(careful&&options.raw&&(options.compare||warning&&spans.length<2)){
@@ -137,7 +153,7 @@ export async function recognizeSpeech(samples:Float32Array,decode:RecognitionDec
   const text=preferSecond?secondText:firstText
   const other=preferSecond?firstText:secondText
   const differs=!!other&&transcriptKey(other)!==transcriptKey(text)
-  const note=differs?'The two readings differ. Compare both with your recording before generating.':
+  const note=differs?'The two readings differ. Check the highlighted words before generating.':
    preferSecond?'The second pass recovered speech. Review the words before generating.':
    !secondText?'The second pass found no speech. Check the first reading.':''
   return {text,alternative:differs?other:'',missing:[],parts:2,warning:[preferSecond?secondWarning:warning,note].filter(Boolean).join(' ')}
@@ -394,4 +410,50 @@ export function forVoice(text:string,language:'hi'|'en'){
 export function hindiInitials(text:string){
  const names='ए बी सी डी ई एफ जी एच आई जे के एल एम एन ओ पी क्यू आर एस टी यू वी डब्ल्यू एक्स वाई ज़ेड'.split(' ')
  return text.replace(/\b[A-Z]{2,8}\b/g,token=>Array.from(token,ch=>names[ch.charCodeAt(0)-65]).join(' '))
+}
+
+
+// Align word spans without editing the user's text. Compare normalized keys
+// only. Keep offsets into the original so accepting one change is reversible.
+export function reviewDifferences(draft:string,other:string){
+ const words=(s:string)=>Array.from(s.matchAll(/[\p{L}\p{M}\p{N}]+(?:['’.-][\p{L}\p{M}\p{N}]+)*/gu),
+  m=>({key:m[0].normalize('NFC').toLowerCase(),start:m.index!,end:m.index!+m[0].length}))
+ const a=words(draft),b=words(other)
+ const out:{start:number,end:number,from:string,to:string}[]=[]
+ // A 30 s recognition result fits easily. Fall back to the full alternative
+ // for manually pasted documents instead of allocating an unlimited table.
+ if(!a.length||!b.length||a.length>300||b.length>300)return out
+ const lcs=Array.from({length:a.length+1},()=>new Uint16Array(b.length+1))
+ for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)
+  lcs[i][j]=a[i].key===b[j].key?1+lcs[i+1][j+1]:Math.max(lcs[i+1][j],lcs[i][j+1])
+ let i=0,j=0
+ while(i<a.length||j<b.length){
+  if(a[i]&&a[i].key===b[j]?.key){i++;j++;continue}
+  const ai=i,bj=j
+  while((i<a.length||j<b.length)&&a[i]?.key!==b[j]?.key){
+   if(j===b.length||(i<a.length&&lcs[i+1][j]>=lcs[i][j+1]))i++
+   else j++
+  }
+  const start=a[ai]?.start??a[a.length-1].end
+  const end=i>ai?a[i-1].end:start
+  if(i-ai===j-bj&&i-ai>1){
+   for(let k=0;k<i-ai;k++){
+    const word=a[ai+k],replacement=b[bj+k]
+    out.push({start:word.start,end:word.end,from:draft.slice(word.start,word.end),to:other.slice(replacement.start,replacement.end)})
+   }
+  }else out.push({start,end,from:draft.slice(start,end),to:j>bj?other.slice(b[bj].start,b[j-1].end):''})
+ }
+ return out
+}
+
+export function acceptDifference(text:string,diff:ReturnType<typeof reviewDifferences>[number]){
+ const {start,end,from,to}=diff
+ if(text.slice(start,end)!==from)return text
+ const left=text.slice(0,start),right=text.slice(end)
+ if(!to){
+  if(!right||/^[,.!?।]/u.test(right))return left.trimEnd()+right
+  return left+right.trimStart()
+ }
+ const gap=(s:string)=>/[\p{L}\p{M}\p{N}]/u.test(s)?' ':''
+ return left+gap(left.slice(-1))+to+gap(right.slice(0,1))+right
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-import {hindiInitials,inspectSignal,forVoice,joinSpeechParts,recognitionWarning,recognizeSpeech,RATE} from '../frontend/src/speech-quality.ts'
+import {reviewDifferences,acceptDifference,hindiInitials,inspectSignal,forVoice,joinSpeechParts,recognitionWarning,recognizeSpeech,RATE} from '../frontend/src/speech-quality.ts'
 import {verifiedBytes} from '../frontend/src/verified-weights.ts'
 globalThis.location={protocol:'file:'}
 const {local}=await import('../frontend/src/portable.ts')
@@ -49,4 +49,40 @@ try{
 }finally{globalThis.fetch=fetchOriginal}
 assert.equal(hindiInitials('मेरा कोड AI ५७ है।'),'मेरा कोड ए आई ५७ है।')
 assert.equal(hindiInitials('Shivam नहीं नहीं 55'),'Shivam नहीं नहीं 55')
-console.log('WAV validation, review, stale jobs, incomplete voice files and cache integrity passed.')
+
+assert.match(recognitionWarning(x,[{text:'एक दो तीन चार पाँच',timeStart:940,timeEnd:4800}]),/opening words/)
+assert.match(recognitionWarning(x,[{text:'एक दो तीन'}]),/few words/)
+const marker=await recognizeSpeech(x,async()=>[{text:'<|hi|> आज   मैं [BLANK_AUDIO] स्कूल नहीं गया।'}],false)
+assert.equal(marker.text,'आज मैं स्कूल नहीं गया।')
+const a='शिवम आज १५ बजे गया।',b='शिवम कल १६ बजे नहीं गया।'
+const edits=reviewDifferences(a,b)
+assert.deepEqual(edits.map(d=>[d.from,d.to]),[['आज','कल'],['१५','१६'],['','नहीं']])
+assert.equal(acceptDifference(a,edits[2]),'शिवम आज १५ बजे नहीं गया।')
+assert.equal(acceptDifference(a,edits[0]),'शिवम कल १५ बजे गया।')
+function patch(text,other){
+ const changes=reviewDifferences(text,other)
+ return changes.reduceRight((s,d)=>acceptDifference(s,d),text)
+}
+assert.equal(patch('कल कल आना।','कल आना।'),'कल आना।')
+assert.equal(patch('बोलो।','अब बोलो फिर।'),'अब बोलो फिर।')
+assert.equal(patch('मैं नहीं गया था।','मैं नहीं गया।'),'मैं नहीं गया।')
+assert.equal(patch('काम आज करो','काम कल करो'),'काम कल करो')
+assert.equal(patch('मेरा नाम Shivam है।','मेरा नाम Shiva है।'),'मेरा नाम Shiva है।')
+assert.equal(patch('फ़ोन 57','फ़ोन 57'),'फ़ोन 57')
+assert.equal(reviewDifferences('a '.repeat(350),'a').length,0)
+console.log('Transcript coverage, Hindi differences, markers, stale jobs and weight integrity passed.')
+
+for(const n of [2*RATE,30*RATE-1,30*RATE]){
+ const wave=Float32Array.from({length:n},(_,i)=>.05*Math.sin(i*.15))
+ const copy=wave.slice()
+ let decoded=0
+ const result=await recognizeSpeech(wave,async input=>{
+  decoded++
+  assert.equal(input.length,Math.min(n+3840,30*RATE))
+  assert.ok(input.subarray(-200).some(v=>Math.abs(v)>.01))
+  return [{text:'मुझे आज नहीं जाना है।'}]
+ },true,undefined,{language:'hi',raw:wave,recheck:true,compare:true})
+ assert.deepEqual(wave,copy)
+ assert.equal(decoded,1)
+ assert.equal(result.text,'मुझे आज नहीं जाना है।')
+}
