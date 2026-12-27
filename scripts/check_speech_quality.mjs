@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {planSpeechChunks,normalizeChunk,splitText,joinAudio,durationWarning,preserveDuration,matchDuration,durationMismatch,languageRuns,spokenDigits,synthesisBudgetWarning,inputSampleCount,RATE,joinSpeechParts,suspiciousTranscript} from '../frontend/src/speech-quality.ts'
+import {planSpeechChunks,normalizeChunk,splitText,joinAudio,durationWarning,preserveDuration,matchDuration,durationMismatch,languageRuns,spokenDigits,synthesisBudgetWarning,inputSampleCount,RATE,joinSpeechParts,suspiciousTranscript,recognitionWarning,recognizeSpeech} from '../frontend/src/speech-quality.ts'
 const x=new Float32Array(9*RATE)
 for(const [start,end,gain] of [[.2,2.7,.03],[3.15,5.8,.07],[6.35,8.6,.025]]){
  for(let i=Math.round(start*RATE);i<end*RATE;i++)x[i]=gain*Math.sin(i*.137)*(0.6+.4*Math.sin(i*.007))
@@ -78,3 +78,27 @@ assert.ok(suspiciousTranscript('hello there hello there hello there'))
 assert.ok(suspiciousTranscript('\u0928\u092e\u0938\u094d\u0924\u0947 \u0928\u092e\u0938\u094d\u0924\u0947 \u0928\u092e\u0938\u094d\u0924\u0947'))
 assert.equal(suspiciousTranscript('I am practicing Hindi today'),'')
 console.log('Continuity and repeated-word safeguards passed')
+
+const normalText='one two three four five six seven eight nine ten eleven twelve'
+let calls=0
+let decoded=await recognizeSpeech(x,async samples=>{
+ calls++;assert.equal(samples.length,x.length);return [{text:normalText,timeStart:0,timeEnd:9000}]
+})
+assert.equal(calls,1,'Normal paused speech must take one complete-context pass')
+assert.equal(decoded.parts,1);assert.equal(decoded.warning,'')
+assert.ok(recognitionWarning(x,[{text:normalText,timeStart:0,timeEnd:2200}]).includes('outside'))
+assert.ok(recognitionWarning(x,[{text:'[BLANK_AUDIO]'}]).includes('No words'))
+assert.ok(recognitionWarning(x,[{text:'yes yes yes'}]).includes('Repeated'))
+calls=0
+decoded=await recognizeSpeech(x,async samples=>{
+ calls++
+ if(calls===1)return [{text:'one one one',timeStart:0,timeEnd:9000}]
+ return [{text:['one two three four','five six seven eight','nine ten eleven twelve'][calls-2],timeStart:0,timeEnd:samples.length/RATE*1000}]
+})
+assert.equal(calls,4,'Retry must be bounded to 3 pause-aware calls')
+assert.equal(decoded.text,normalText)
+assert.match(decoded.warning,/Review/)
+calls=0
+decoded=await recognizeSpeech(x,async samples=>{calls++;return [{text:'one one one',timeStart:0,timeEnd:9000}]},false)
+assert.equal(calls,1);assert.ok(decoded.warning)
+console.log('Adaptive full-context recognition, bounded retry, timestamp/non-speech review safeguards passed')

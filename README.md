@@ -3,6 +3,8 @@
 
 From Whispers to Words · academic research prototype
 
+**Phone-first web app:** [Browser quality and latency update](docs/PhoneFirstBrowserUpdate.md). Two on-device modes, installable offline app shell, no laptop required for browser conversion.
+
 **Private mobile GPU companion:** [Setup and verified phone-size test](docs/MobileGPUCompanion.md). Optional private TLS connection to your laptop; no public GPU endpoint.
 
 **Independent real-recording tone check:** [External English whisper benchmark](docs/ExternalRealWhisperBenchmark.md). The small genuine-English test did not establish speaker preservation; real Hindi paired data remain unavailable.

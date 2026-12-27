@@ -1,7 +1,7 @@
 // Private, pause-aware recognition. No samples are discarded or transmitted.
 export const RATE=16000
 type Span={start:number,end:number}
-export function planSpeechChunks(x:Float32Array,careful=true):Span[]{
+export function planSpeechChunks(x:Float32Array,careful=true,maxPasses=5):Span[]{
  if(!careful||x.length<4*RATE)return [{start:0,end:x.length}]
  const hop=320,frames:number[]=[]
  for(let i=0;i<x.length;i+=hop){
@@ -24,7 +24,7 @@ export function planSpeechChunks(x:Float32Array,careful=true):Span[]{
  // the number of decoder passes to keep short interactive recordings responsive.
  const cuts:number[]=[0]
  for(const at of pauses){
-  if(cuts.length>=5)break
+  if(cuts.length>=Math.max(1,maxPasses))break
   if(at-cuts[cuts.length-1]>=2.2*RATE&&x.length-at>=1.4*RATE)cuts.push(at)
  }
  cuts.push(x.length)
@@ -42,6 +42,74 @@ export function normalizeChunk(x:Float32Array){
  const gain=Math.min(24,.92/Math.max(peak,1e-9),.09/Math.max(rms,1e-9))
  for(let i=0;i<y.length;i++)y[i]*=gain
  return y
+}
+type RecognizedSegment={text:string,timeStart?:number,timeEnd?:number}
+type RecognitionDecoder=(samples:Float32Array)=>Promise<RecognizedSegment[]>
+// Restrict the extra WASM decoder calls to genuinely uncertain clips. Every
+// input sample is included in the initial pass (preserving context and words).
+// Acoustic timing is a conservative warning, not a model confidence score.
+function activeSpeech(x:Float32Array){
+ const hop=320,frames:number[]=[]
+ for(let i=0;i<x.length;i+=hop){
+  let p=0;const n=Math.min(hop,x.length-i)
+  for(let j=0;j<n;j++)p+=x[i+j]**2
+  frames.push(Math.sqrt(p/n))
+ }
+ const sorted=[...frames].sort((a,b)=>a-b)
+ const p90=sorted[Math.floor(.9*(sorted.length-1))]||0
+ const floor=sorted[Math.floor(.15*(sorted.length-1))]||0
+ const threshold=Math.max(.00006,Math.min(p90*.20,Math.max(p90*.05,floor*1.8)))
+ return frames.map((v,i)=>({active:v>threshold,time:(i+.5)*hop/RATE}))
+}
+function segmentText(segments:RecognizedSegment[]){
+ // Whisper can emit these explicit non-speech markers; never pass them into TTS.
+ // Match bracketed whole segments only, so real spoken content is retained.
+ return segments.filter(s=>!/^\s*[\[(]\s*(?:blank_audio|no speech|silence|music|applause|inaudible|noise|unintelligible)\s*[\])]\s*$/iu.test(s.text))
+}
+export function recognitionWarning(samples:Float32Array,segments:RecognizedSegment[]){
+ const retained=segmentText(segments),text=retained.map(s=>s.text).join(' ').trim()
+ if(!text)return 'No words recognized. Try a clearer recording or enter a transcript.'
+ const loop=suspiciousTranscript(text)
+ if(loop)return loop
+ if(/[\u0600-\u06ff]/u.test(text)||!/[A-Za-z\u0900-\u097f]/u.test(text))return 'The recognizer returned unsupported script or non-speech text. Review before generation.'
+ const active=activeSpeech(samples).filter(f=>f.active)
+ const seconds=active.length*.02
+ const words=text.match(/[\p{L}\p{M}\p{N}]+/gu)||[]
+ if(seconds>=5&&words.length<=2)return 'Very few words recognized despite several seconds of audible input. Check the transcript.'
+ if(words.length>Math.max(18,seconds*7+8))return 'Unusually many words recognized for the recording length. Check for inserted words.'
+ const timed=retained.filter(s=>Number.isFinite(s.timeStart)&&Number.isFinite(s.timeEnd)&&s.timeEnd!>s.timeStart!)
+ // Do not infer a coverage failure when a decoder does not return timestamps.
+ if(timed.length&&seconds>=3){
+  const uncovered=active.filter(f=>!timed.some(s=>f.time>=s.timeStart!/1000-.4&&f.time<=s.timeEnd!/1000+.4)).length*.02
+  if(uncovered>=1.8&&uncovered>=seconds*.35)return 'Some audible parts appear outside the recognized time spans. Review for missing words.'
+ }
+ return ''
+}
+export async function recognizeSpeech(samples:Float32Array,decode:RecognitionDecoder,careful=true,progress?:(message:string)=>void){
+ progress?.('Recognizing full recording (one pass)')
+ const whole=await decode(normalizeChunk(samples))
+ const firstText=segmentText(whole).map(s=>s.text).join(' ').trim()
+ const warning=recognitionWarning(samples,whole)
+ // Fast mode always performs exactly one pass. Adaptive mode only retries a
+ // visibly suspicious output, never splitting a good full-context decode.
+ const spans=warning&&careful?planSpeechChunks(samples,true,3):[]
+ if(spans.length<2)return {text:firstText,missing:[],warning,parts:1}
+ const parts:RecognizedSegment[]=[],missing:string[]=[]
+ for(let i=0;i<spans.length;i++){
+  const {start,end}=spans[i]
+  progress?.('Checking uncertain transcript, part '+(i+1)+' of '+spans.length)
+  const local=segmentText(await decode(normalizeChunk(samples.subarray(start,end))))
+  if(!local.some(s=>s.text.trim()))missing.push((start/RATE).toFixed(1)+'-'+(end/RATE).toFixed(1)+' s')
+  parts.push(...local.map(s=>({...s,timeStart:Number.isFinite(s.timeStart)?s.timeStart!+start/RATE*1000:undefined,timeEnd:Number.isFinite(s.timeEnd)?s.timeEnd!+start/RATE*1000:undefined})))
+ }
+ const retryText=parts.map(s=>s.text).join(' ').trim()
+ const retryWarning=recognitionWarning(samples,parts)
+ // A retry may recover words, but it cannot establish which text is correct.
+ // Preserve the best-supported draft, and require review instead of speaking
+ // an uncertain alternative as if verified.
+ const chooseRetry=!!retryText&&(!firstText||!retryWarning&&!missing.length)
+ const reviewNote=chooseRetry?'Recognition needed an extra check. Review the recovered transcript before generation.':warning
+ return {text:chooseRetry?retryText:firstText,missing:chooseRetry?missing:[],warning:reviewNote,parts:1+spans.length}
 }
 export function splitText(text:string,limit=140){
  const words=text.trim().split(/\s+/u).filter(Boolean),out:string[]=[]

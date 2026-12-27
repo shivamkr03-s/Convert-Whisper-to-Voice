@@ -25,3 +25,4 @@ SwarAI-private-paired-recordings*.json
 *.onnx
 
 .venv-research/
+frontend/preview/vendor/

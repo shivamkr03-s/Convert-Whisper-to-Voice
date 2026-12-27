@@ -1,9 +1,10 @@
 {
   "framework": null,
-  "buildCommand": "node scripts/check_web.mjs",
+  "buildCommand": "node scripts/check_web.mjs && node scripts/check_hosted_shell.mjs",
   "installCommand": "",
   "outputDirectory": "web",
   "headers": [
+    {"source":"/swarai-sw.js","headers":[{"key":"Cache-Control","value":"no-cache, must-revalidate"}]},
     {
       "source": "/(.*)",
       "headers": [

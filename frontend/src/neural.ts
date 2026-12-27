@@ -58,6 +58,7 @@ export async function regenerate(audio:string|undefined,language:'hi'|'en',corre
   const result=await execute({task:'asr',samples,language,careful},progress,[samples.buffer])
   transcript=String(result.text||'').trim()
   if(!transcript)throw Error('No speech recognized. Try a clearer whisper.')
+  warning=String(result.warning||'')
   if(result.missing?.length)warning='No words recognized in part(s): '+result.missing.join(', ')+'. Review the text before generating voice.'
  }
  onTranscript?.(transcript)
@@ -77,7 +78,7 @@ export async function regenerate(audio:string|undefined,language:'hi'|'en',corre
   rate=batch.rate
   ids.forEach((id,j)=>parts[id]=batch.audioParts[j])
  }
- const result={audio:joinSpeechParts(parts,rate),rate}
+ const result={audio:parts.length===1?parts[0]:joinSpeechParts(parts,rate),rate}
  const rawSeconds=result.audio.length/result.rate
  const mismatch=durationMismatch(inputSeconds,rawSeconds)
  // A large automatic word-count/tempo discrepancy can be hallucinated repetition

@@ -1,4 +1,4 @@
-import {planSpeechChunks,normalizeChunk,splitText,joinSpeechParts,RATE,spokenDigits} from './speech-quality'
+import {recognizeSpeech,splitText,joinSpeechParts,spokenDigits} from './speech-quality'
 // A single resident model worker is reused for repeated same-stage conversions.
 const RUNTIME='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/transformers.min.js'
 const WHISPER_RUNTIME='/vendor/whisper-wasm/index.es.js'
@@ -49,6 +49,8 @@ scope.onmessage=async({data}:MessageEvent)=>{
    const lang=data.language==='en'?'en':'hi'
    let service=readyASRLanguage===lang?readyASR:undefined
    if(!service){
+    // The recognition runtime requires shared memory. Avoid a 78 MiB download on incompatible browsers.
+    if(typeof SharedArrayBuffer==='undefined')throw Error('Speech recognition needs a recent browser with secure WebAssembly shared memory. Use Instant enhancement (DSP) on this device.')
     send('Loading Whisper recognition runtime')
     const {WhisperWasmService,ModelManager}=await import(/* @vite-ignore */ WHISPER_RUNTIME)
     service=new WhisperWasmService({logLevel:0})
@@ -59,17 +61,11 @@ scope.onmessage=async({data}:MessageEvent)=>{
     readyASR=service;readyASRLanguage=lang
    }else send('Using already prepared recognizer')
    if(data.task==='prepare-asr'){scope.postMessage({done:true,prepared:true});return}
-   const spans=planSpeechChunks(data.samples,data.careful!==false),parts:string[]=[],missing:string[]=[]
-   for(let i=0;i<spans.length;i++){
-    const {start,end}=spans[i]
-    send('Recognizing '+(data.language==='en'?'English':'Hindi')+' speech · part '+(i+1)+' of '+spans.length)
-    const samples=normalizeChunk(data.samples.subarray(start,end))
-    const result=await service.transcribe(samples,undefined,{language:data.language==='en'?'en':'hi',translate:false,threads:2})
-    const text=result.segments.map((s:any)=>s.text).join(' ').trim()
-    if(text)parts.push(text)
-    else missing.push((start/RATE).toFixed(1)+'–'+(end/RATE).toFixed(1)+' s')
-   }
-   scope.postMessage({done:true,text:parts.join(' ').trim(),missing,parts:spans.length})
+   const result=await recognizeSpeech(data.samples,async samples=>{
+    const decoded=await service.transcribe(samples,undefined,{language:lang,translate:false,threads:2})
+    return decoded.segments
+   },data.careful!==false,send)
+   scope.postMessage({done:true,...result})
    return
   }
   const lib=await import(/* @vite-ignore */ RUNTIME)
