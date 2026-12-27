@@ -1,4 +1,4 @@
-import {durationWarning,preserveDuration,languageRuns,joinAudio} from './speech-quality'
+import {durationWarning,preserveDuration,languageRuns,joinAudio,synthesisBudgetWarning} from './speech-quality'
 type Progress=(stage:string)=>void
 export function decodeWav(base64:string){
  const b=Uint8Array.from(atob(base64),c=>c.charCodeAt(0)),d=new DataView(b.buffer)
@@ -49,8 +49,8 @@ export async function regenerate(audio:string|undefined,language:'hi'|'en',corre
   if(!transcript)throw Error('No speech recognized. Try a clearer whisper.')
   if(result.missing?.length)warning='No words recognized in part(s): '+result.missing.join(', ')+'. Review the text before generating voice.'
  }
- if(transcript.length>500)throw Error('Limit the transcript to 500 characters.')
  onTranscript?.(transcript)
+ warning=warning||synthesisBudgetWarning(transcript,reviewOnly)
  if(reviewOnly||warning)return {stage:'Done',transcript,warning,seconds:(performance.now()-start)/1000}
  if(/[\u0600-\u06ff]/u.test(transcript)||!/[A-Za-z\u0900-\u097f]/u.test(transcript))throw Error('Recognition produced text in an unsupported script. Edit the transcript in Devanagari and select Generate from transcript.')
  progress('Loading neural voice (first use downloads model)')

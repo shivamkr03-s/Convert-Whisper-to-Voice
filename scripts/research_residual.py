@@ -82,6 +82,7 @@ def main():
         save(folder/'last.pt',state)
         if valid['total']<best_loss:best_loss=valid['total'];save(folder/'best-loss.pt',state)
         if e in {3,args.epochs}:
+            save(folder/('epoch-'+str(e)+'.pt'),state)
             row['validation_asr']=score(model,selection,args.mode,c,True);write()
             print('Validation ASR',row['validation_asr'],flush=True)
     print('RESIDUAL_EXPERIMENT_COMPLETE',flush=True)

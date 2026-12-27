@@ -6,3 +6,5 @@
 - The pinned Hindi MMS tokenizer has no Latin letters. Bilingual transcript runs use Hindi or English MMS voices in original order, preventing Latin words from silently disappearing. The English voice may have a different tone and needs a first-use download.
 - The Output badge separates actual audio length from conversion processing time.
 - Regression checks: `node scripts/check_speech_quality.mjs`, `node scripts/check_web.mjs`, `node scripts/check_portable.mjs`; TypeScript and hosted build pass. No private recordings or transcripts are part of these tests or the repository.
+
+The transcript editor no longer has the prior 500-character cap. Review-only displays the complete recognized text. A separate 4,000-character synthesis budget never truncates it; it tells the user to split long edited passages. Inputs over 30 seconds are rejected rather than silently clipped.

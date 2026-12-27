@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {planSpeechChunks,normalizeChunk,splitText,joinAudio,durationWarning,preserveDuration,languageRuns,spokenDigits,RATE} from '../frontend/src/speech-quality.ts'
+import {planSpeechChunks,normalizeChunk,splitText,joinAudio,durationWarning,preserveDuration,languageRuns,spokenDigits,synthesisBudgetWarning,inputSampleCount,RATE} from '../frontend/src/speech-quality.ts'
 const x=new Float32Array(9*RATE)
 for(const [start,end,gain] of [[.2,2.7,.03],[3.15,5.8,.07],[6.35,8.6,.025]]){
  for(let i=Math.round(start*RATE);i<end*RATE;i++)x[i]=gain*Math.sin(i*.137)*(0.6+.4*Math.sin(i*.007))
@@ -35,4 +35,18 @@ assert.deepEqual(mixed,[{language:'hi',text:'मैंने'},{language:'en',te
 assert.equal(languageRuns('I study computer science.','en').length,1)
 assert.equal(spokenDigits('मेरे ७९ रुपए','hi'),'मेरे सात नौ रुपए')
 assert.equal(spokenDigits('code 2027','en'),'code two zero two seven')
+for(const count of [499,500,501,1500]){
+ const tail=' FINAL_END'
+ const full='word '.repeat(Math.ceil((count-tail.length)/5)).slice(0,count-tail.length).trimEnd().padEnd(count-tail.length,'x')+tail
+ assert.equal(full.length,count)
+ assert.equal(synthesisBudgetWarning(full,true),'')
+ assert.equal(synthesisBudgetWarning(full,false),'')
+ assert.ok(splitText(full).join(' ').endsWith('FINAL_END'))
+}
+const huge='a'.repeat(4001)
+assert.equal(synthesisBudgetWarning(huge,true),'')
+assert.ok(synthesisBudgetWarning(huge,false).includes('preserved in full'))
+assert.equal(inputSampleCount(29.8),476800)
+assert.equal(inputSampleCount(30),480000)
+assert.throws(()=>inputSampleCount(30.01))
 console.log('Pause-aware coverage, gain, transcript partition, waveform assembly and duration-warning regression tests passed')

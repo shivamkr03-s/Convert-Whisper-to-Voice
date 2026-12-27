@@ -124,3 +124,14 @@ export function spokenDigits(text:string,language:'hi'|'en'){
  const digits=language==='hi'?['शून्य','एक','दो','तीन','चार','पाँच','छह','सात','आठ','नौ']:['zero','one','two','three','four','five','six','seven','eight','nine']
  return text.replace(/[0-9०-९]+/gu,s=>' '+Array.from(s,c=>digits[c.charCodeAt(0)>127?c.charCodeAt(0)-0x966:Number(c)]).join(' ')+' ').replace(/\s+/gu,' ').trim()
 }
+
+// The transcript stays visible and editable even when an exceptionally long
+// text would exceed the interactive synthesis budget.
+export function synthesisBudgetWarning(text:string,reviewOnly:boolean){
+ return !reviewOnly&&text.length>4000?'Transcript preserved in full. For interactive synthesis, split text longer than 4,000 characters into smaller passages.':''
+}
+export function inputSampleCount(seconds:number){
+ const n=Math.ceil(seconds*RATE)
+ if(!Number.isFinite(seconds)||n<.35*RATE||n>30*RATE)throw Error('Choose audio from 0.35 to 30 seconds; no audio was truncated.')
+ return n
+}

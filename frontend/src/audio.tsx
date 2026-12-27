@@ -1,6 +1,7 @@
 import {useState,useRef,useEffect} from 'react'
 import {Mic,Upload,Pause,Play,Square,Trash2,Download} from 'lucide-react'
 import {local,portable} from './portable'
+import {inputSampleCount} from './speech-quality'
 import {Wave} from '@plots'
 export type T=(a:string,b:string)=>string
 export type Clip={audio:string,name:string,seconds:number,rate:number}
@@ -27,8 +28,8 @@ export async function prepare(file:Blob,name:string):Promise<Clip>{
    const r=await api('audio/upload',{audio:encode(buf)})
    return {audio:r.audio,name,seconds:(atob(r.audio).length-44)/32000,rate:16000}
   }
-  if(audio.duration<.35||audio.duration>30.05)throw Error('Choose 0.35 to 30 seconds')
-  const offline=new OfflineAudioContext(1,Math.min(480000,Math.ceil(audio.duration*16000)),16000)
+  const sampleCount=inputSampleCount(audio.duration)
+  const offline=new OfflineAudioContext(1,sampleCount,16000)
   const node=offline.createBufferSource()
   node.buffer=audio;node.connect(offline.destination);node.start()
   const x=(await offline.startRendering()).getChannelData(0)

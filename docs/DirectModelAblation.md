@@ -15,3 +15,7 @@ The oracle is close to the normal reference (2.03 percentage points WER differen
 Reproduction: python -m scripts.validate_vocoder_oracle DATA_DIRECTORY OUTPUT_JSON. No recordings or utterance transcripts are included in the report.
 
 The optional residual mapper experiment starts from the source log-mel, with a zero-initialized bounded residual, instead of regressing all acoustic content from normalized features. Train/evaluate on synthetic data only: python -m scripts.research_residual --data DATA_DIRECTORY --mode conformer --epochs 6 --output PRIVATE_FRESH_EXPERIMENT_DIRECTORY. This experiment writes independent checkpoints and validation data; it never deploys or overwrites existing model weights. Publish the new validation metrics only after actual execution. Genuine paired Hindi whispers are still necessary.
+
+## Residual Conformer exploratory validation (actual GPU training)
+
+Six epochs on the 97 synthetic training pairs, with 32 synthetic validation pairs used for acoustic loss. ASR diagnostic uses the same fixed ten-speaker validation subset as the oracle. Incumbent direct Conformer: WER 104.05%, CER 89.56%; zero residual: WER 40.54%, CER 25.53%; trained epoch 3: WER 32.43%, CER 18.76%; trained epoch 6: WER 32.43%, CER 20.73%. WER may exceed 100% because of insertion errors. Selected epoch 3 by validation WER then CER, before the held-out test. These are not real-whisper results. Held-out test evaluation is separate: python -m scripts.evaluate_residual --data DATA --checkpoint EPOCH3_CHECKPOINT --split test --output PRIVATE_TEST_REPORT.
