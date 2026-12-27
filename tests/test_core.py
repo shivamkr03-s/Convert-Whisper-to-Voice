@@ -8,7 +8,7 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
-from ml.audio import SR, analyze, clean, decode, harmonic, wav
+from ml.audio import SR, analyze, clean, decode, harmonic, wav, preserve_duration
 from backend import service as api, store
 
 
@@ -55,6 +55,14 @@ class TestCore(unittest.TestCase):
         json.dumps(info,allow_nan=False)
         f0=analyze(np.sin(2*np.pi*160*np.arange(SR)/SR))['f0']
         self.assertAlmostEqual(np.median(f0),160,delta=3)
+
+    def test_preserve_duration(self):
+        tone=(.2*np.sin(2*np.pi*180*np.arange(2*SR)/SR)).astype(np.float32)
+        stretched=preserve_duration(tone,SR,4)
+        self.assertGreaterEqual(len(stretched),4*SR)
+        crossings=np.count_nonzero((stretched[:-1]<0)&(stretched[1:]>=0))
+        self.assertAlmostEqual(crossings/4,180,delta=12)
+        self.assertEqual(len(preserve_duration(tone,SR,1)),len(tone))
 
     def test_collection(self):
         with self.assertRaises(ValueError):

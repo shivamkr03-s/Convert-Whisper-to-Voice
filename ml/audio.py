@@ -30,14 +30,38 @@ def decode(data):
             if len(raw) != f.getnframes()*2:
                 raise ValueError("Truncated or over 30 seconds")
     except (EOFError, wave.Error):
-        if not shutil.which("ffmpeg"):
-            raise ValueError("Use 16 kHz mono PCM16 WAV or install FFmpeg")
-        args = "ffmpeg -v error -protocol_whitelist pipe -i pipe:0 -vn -ac 1 -ar 16000 -t 31 -f s16le pipe:1"
-        try:
-            raw = subprocess.run(args.split(), input=data, capture_output=True,
-                                 check=True, timeout=15).stdout
-        except subprocess.SubprocessError as e:
-            raise ValueError("Corrupt or unsupported audio") from e
+        if shutil.which("ffmpeg"):
+            args = "ffmpeg -v error -protocol_whitelist pipe -i pipe:0 -vn -ac 1 -ar 16000 -t 31 -f s16le pipe:1"
+            try:
+                raw = subprocess.run(args.split(), input=data, capture_output=True,
+                                     check=True, timeout=15).stdout
+            except subprocess.SubprocessError as e:
+                raise ValueError("Corrupt or unsupported audio") from e
+        else:
+            # PyAV comes with faster-whisper. Decode only a bounded, in-memory
+            # audio stream; never follow external files/URLs from media containers.
+            try:
+                import av
+                with av.open(io.BytesIO(data), mode="r", options={"protocol_whitelist":"pipe"}) as container:
+                    names=set(container.format.name.split(","))
+                    if not names.intersection({"mp3","wav","ogg","flac","mov","mp4","m4a","matroska","webm","aac"}):
+                        raise ValueError("Unsupported audio container")
+                    resampler=av.AudioResampler(format="s16", layout="mono", rate=SR)
+                    chunks=[];count=0
+                    for frame in container.decode(audio=0):
+                        for pcm in resampler.resample(frame):
+                            a=pcm.to_ndarray().reshape(-1).astype("<i2",copy=False)
+                            count+=len(a)
+                            if count>SR*MAX_SEC+1024:raise ValueError("Use a clip up to 30 seconds")
+                            chunks.append(a.tobytes())
+                    for pcm in resampler.resample(None):
+                        a=pcm.to_ndarray().reshape(-1).astype("<i2",copy=False)
+                        count+=len(a)
+                        if count>SR*MAX_SEC+1024:raise ValueError("Use a clip up to 30 seconds")
+                        chunks.append(a.tobytes())
+                    raw=b"".join(chunks)
+            except (ImportError, OSError, ValueError, IndexError) as e:
+                raise ValueError("Corrupt, unsupported or oversized audio") from e
     x = np.frombuffer(raw, '<i2').astype(np.float32)/32768
     if not SR*.35 <= len(x) <= SR*MAX_SEC:
         raise ValueError("Use a clip between 0.35 and 30 seconds")
@@ -61,13 +85,13 @@ def ola(y, size):
     return (out/np.maximum(weight, 1e-6))[WIN//2:WIN//2+size].astype('f')
 
 
-def clean(x, denoise=True):
+def clean(x, denoise=True, trim=True):
     x = x-x.mean()
     rms = np.mean(frames(x)**2, axis=1)**.5
     active = np.flatnonzero(rms > max(.00008, rms.max()*.012))
     if not active.size:
         raise ValueError("No active frames")
-    x = x[max(0,active[0]*HOP-2240):active[-1]*HOP+2240]
+    if trim: x = x[max(0,active[0]*HOP-2240):active[-1]*HOP+2240]
     if denoise:
         z = np.fft.rfft(frames(x)*np.hanning(WIN))
         noise = np.percentile(abs(z), 10, axis=0)
@@ -124,3 +148,17 @@ def analyze(x):
                 zcr=round(float(np.mean(np.diff(np.signbit(f),axis=1))),3),
                 mfcc=mfcc.mean(0).round(2).tolist(), spectrum=(20*np.log10(mag.mean(0))).round(1).tolist(),
                 mel=np.clip((mel-mel.max()+80)*255/80,0,255).astype(int).tolist())
+
+
+def preserve_duration(x,rate,original_seconds):
+    """Stretch only shorter outputs, preserving pitch and never removing words.
+    This user-facing timing operation is deliberately excluded from research metrics.
+    """
+    y=np.asarray(x,dtype=np.float32)
+    if not len(y) or not np.isfinite(y).all():raise ValueError("Invalid generated audio")
+    target=max(len(y),int(np.ceil(original_seconds*rate)))
+    if target==len(y):return y
+    import librosa
+    result=librosa.effects.time_stretch(y,rate=len(y)/target)
+    if len(result)<target:result=np.pad(result,(0,target-len(result)))
+    return result.astype(np.float32)

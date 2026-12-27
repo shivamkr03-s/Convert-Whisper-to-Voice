@@ -1,0 +1,17 @@
+# Direct model quality: validation-only ablation
+
+The initial synthetic pilot's direct CNN-BiLSTM/Conformer/proposed outputs gave poor held-out ASR quality. To diagnose the bottleneck, run a deterministic ten-speaker subset from the **validation** split using the exact licensed synthetic-pair data. The original normal utterance is the upper reference; the oracle passes its ground-truth mel directly through the existing HiFi-GAN vocoder. No test-set tuning or real-whisper claim.
+
+Dataset manifest SHA256: 410818a3a53407626e12cd05bf6b48eda87b4da22084073a4986f7df78fdb473. NVIDIA RTX 3050 CUDA inference, pinned components. ASR is the existing Hindi offline reference recognizer.
+
+| Validation condition | WER | CER |
+|---|---:|---:|
+| Original normal speech | 14.86% | 5.78% |
+| Pseudo-whisper gain-normalized | 37.16% | 21.16% |
+| Oracle normal mel + HiFi-GAN | 16.89% | 6.49% |
+
+The oracle is close to the normal reference (2.03 percentage points WER difference). This suggests the learned acoustic mapping, not only the vocoder, is the primary bottleneck in this pilot. Oracle performance is **not** the converter's accuracy.
+
+Reproduction: python -m scripts.validate_vocoder_oracle DATA_DIRECTORY OUTPUT_JSON. No recordings or utterance transcripts are included in the report.
+
+The optional residual mapper experiment starts from the source log-mel, with a zero-initialized bounded residual, instead of regressing all acoustic content from normalized features. Train/evaluate on synthetic data only: python -m scripts.research_residual --data DATA_DIRECTORY --mode conformer --epochs 6 --output PRIVATE_FRESH_EXPERIMENT_DIRECTORY. This experiment writes independent checkpoints and validation data; it never deploys or overwrites existing model weights. Publish the new validation metrics only after actual execution. Genuine paired Hindi whispers are still necessary.

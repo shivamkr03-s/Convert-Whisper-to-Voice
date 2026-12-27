@@ -50,6 +50,7 @@ class Conversion(Clip):
     method:Literal['dsp','regen','baseline','conformer','proposed','baseline_exp','conformer_exp','proposed_exp']
     denoise:bool=True
     save:bool=False
+    keepDuration:bool=True
 
 
 class Speaker(BaseModel):

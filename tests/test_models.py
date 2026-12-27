@@ -50,3 +50,21 @@ def test_overfit():
         v.backward()
         opt.step()
     assert values[-1]<values[0]
+
+
+@pytest.mark.parametrize('mode',['baseline','conformer','proposed'])
+def test_residual_identity_and_grad(mode):
+    from ml.residual import ResidualMapper
+    c=json.loads(Path('ml/config.json').read_text())
+    c.update(width=32,layers=1,dropout=0.)
+    n=848 if mode=='proposed' else 80
+    x=torch.randn(1,24,n+80)
+    l=torch.tensor([24]);s=torch.zeros(1,192)
+    model=ResidualMapper(mode,c).eval()
+    pred,f0,v=model(x,l,s)
+    assert torch.allclose(pred,x[:,:,-80:])
+    y=x[:,:,-80:]+.5
+    val,_=loss((pred,f0,v),y,torch.ones((1,24))*140,l)
+    val.backward()
+    assert torch.isfinite(model.decoder[-1].weight.grad).all()
+    assert model.decoder[-1].weight.grad.abs().sum()>0

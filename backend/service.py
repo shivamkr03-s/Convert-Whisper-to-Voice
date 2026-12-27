@@ -12,7 +12,7 @@ from threading import Lock
 from pathlib import Path
 
 from backend import store
-from ml.audio import SR, wav, decode, clean, analyze, harmonic
+from ml.audio import SR, wav, decode, clean, analyze, harmonic, preserve_duration
 
 pool = ThreadPoolExecutor(1)
 jobs = {}
@@ -97,13 +97,13 @@ def unpack(data):
     return base64.b64decode(data,validate=True)
 
 
-def run(key,raw,method,denoise,save):
+def run(key,raw,method,denoise,save,keep_duration=True):
     job = jobs[key]
     start = time.perf_counter()
     try:
         job.update(stage='Preprocessing')
         original = decode(raw)
-        x = clean(original,denoise)
+        x = clean(original,denoise,trim=not (method=='dsp' and keep_duration))
         job.update(stage='Synthesizing')
         transcript = ''
         if method=='dsp':
@@ -111,11 +111,17 @@ def run(key,raw,method,denoise,save):
         else:
             from ml.predict import predict
             y,rate,transcript = predict(x,method)
+        warning=''
+        original_seconds=len(original)/SR
+        result_seconds=len(y)/rate
+        if keep_duration and result_seconds<original_seconds:
+            y=preserve_duration(y,rate,original_seconds)
+            warning='Duration matched to your input. Speech may sound slower; verify the content.'
         result = wav(y,rate)
         elapsed = round(time.perf_counter()-start,3)
         if save:
             store.remember(key,method,transcript,elapsed,wav(original),result)
-        job.update(output=b64(result),rate=rate,seconds=elapsed,transcript=transcript,stage='Done')
+        job.update(output=b64(result),rate=rate,seconds=elapsed,transcript=transcript,warning=warning,stage='Done')
     except Exception as e:
         logging.exception('Inference failure')
         job.update(stage='Error',error=str(e) if isinstance(e,ValueError) else 'Inference failed. Check installed models and server log.')
@@ -195,7 +201,7 @@ def dispatch(verb,path,q,d):
                         raise ValueError('Queue full. Retry shortly.')
                     key=secrets.token_hex(16)
                     jobs[key]={'stage':'Queued'}
-                    pool.submit(run,key,raw,method,d.get('denoise',True),d.get('save') is True)
+                    pool.submit(run,key,raw,method,d.get('denoise',True),d.get('save') is True,d.get('keepDuration',True))
                     return {'id':key}
             x=decode(raw)
             if path in ('audio/upload','audio/record','audio/preprocess'):
