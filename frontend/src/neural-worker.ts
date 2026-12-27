@@ -1,5 +1,5 @@
 import {planSpeechChunks,normalizeChunk,splitText,joinSpeechParts,RATE,spokenDigits} from './speech-quality'
-// Dedicated one-shot workers release model memory between stages.
+// A single resident model worker is reused for repeated same-stage conversions.
 const RUNTIME='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/transformers.min.js'
 const WHISPER_RUNTIME='/vendor/whisper-wasm/index.es.js'
 const WHISPER_MODEL='https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base-q5_1.bin'

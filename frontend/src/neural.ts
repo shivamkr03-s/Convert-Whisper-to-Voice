@@ -1,3 +1,4 @@
+import {SingleModelSession} from './worker-session'
 import {durationWarning,matchDuration,durationMismatch,durationMatchWarning,languageRuns,joinSpeechParts,suspiciousTranscript,synthesisBudgetWarning} from './speech-quality'
 type Progress=(stage:string)=>void
 export function decodeWav(base64:string){
@@ -36,35 +37,14 @@ function runWorker(worker:Worker,data:any,progress:Progress,transfer:Transferabl
   worker.postMessage(data,transfer)
  })
 }
-type Warmup={worker:Worker,promise:Promise<boolean>,listeners:Set<Progress>,idle?:ReturnType<typeof setTimeout>}
-const warmups=new Map<string,Warmup>()
 function makeWorker(){return new Worker(new URL('./neural-worker.ts',import.meta.url),{type:'module'})}
+const session=new SingleModelSession(makeWorker,(worker,data,progress,transfer)=>runWorker(worker,data,progress,transfer,true))
 function warm(task:'prepare-asr'|'prepare-voice',language:'hi'|'en',progress:Progress){
- const key=task+':'+language
- let entry=warmups.get(key)
- if(entry){entry.listeners.add(progress);return entry.promise}
- const worker=makeWorker(),listeners=new Set<Progress>([progress])
- const promise=runWorker(worker,{task,language},stage=>listeners.forEach(fn=>fn(stage)),[],true).then(()=>true).catch(()=>false)
- entry={worker,promise,listeners};warmups.set(key,entry)
- const saved=entry
- void promise.then(ok=>{
-  listeners.clear()
-  if(warmups.get(key)!==saved)return
-  if(!ok){warmups.delete(key);return}
-  // Keep the initialized worker briefly to avoid loading the same model twice.
-  saved.idle=setTimeout(()=>{if(warmups.get(key)===saved){saved.worker.terminate();warmups.delete(key)}},150000)
- })
- return promise
+ return session.prepare(task+':'+language,{task,language},progress)
 }
 async function execute(data:any,progress:Progress,transfer:Transferable[]=[]):Promise<any>{
  const key=(data.task==='asr'?'prepare-asr':'prepare-voice')+':'+data.language
- const prepared=warmups.get(key)
- if(prepared){
-  progress('Finishing automatic model preparation')
-  const ok=await prepared.promise
-  if(ok&&warmups.get(key)===prepared){clearTimeout(prepared.idle);warmups.delete(key);return runWorker(prepared.worker,data,progress,transfer)}
- }
- return runWorker(makeWorker(),data,progress,transfer)
+ return session.execute(key,data,progress,transfer)
 }
 export function prepareSpeech(language:'hi'|'en',progress:Progress){return warm('prepare-asr',language,progress)}
 export function prepareVoice(language:'hi'|'en',progress:Progress){return warm('prepare-voice',language,progress)}
@@ -87,7 +67,7 @@ export async function regenerate(audio:string|undefined,language:'hi'|'en',corre
  progress('Loading neural voice (first use downloads model)')
  const runs=languageRuns(transcript,language),parts:Float32Array[]=new Array(runs.length)
  let rate=0
- // One worker per language releases memory after all its runs, then reconstruct
+ // Only one model is resident; switching languages releases the previous worker, then reconstruct
  // the original order. The bilingual voices differ; words aren't discarded.
  for(const lang of ['hi','en'] as const){
   const ids=runs.map((r,i)=>r.language===lang?i:-1).filter(i=>i>=0)

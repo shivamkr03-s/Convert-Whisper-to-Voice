@@ -31,3 +31,10 @@ The browser keeps each prepared recognizer or voice worker initialized briefly, 
 
 ### Bidirectional duration lock
 When enabled, the interactive duration lock now matches the input duration whether the generated speech is longer or shorter, using pitch-preserving time-scale modification (not cropping). Unreviewed ASR/TTS results that are substantially longer or shorter require transcript review. A reviewed 2.5x tempo change may be hard to understand; warnings explain the adjusted speaking rate and users can turn off the lock for natural pace. Direct conversion is the default; transcript review is optional except when automatic checks detect a mismatch. This timing edit is excluded from research benchmarks.
+
+
+## Bounded browser model reuse
+
+The browser now keeps a single initialized neural worker for repeated same-model work, evicts it before switching model/language, releases it after 150 seconds idle, and recovers from failures. No parallel ASR/TTS models are retained. Files still require first-use network transfer; repeated runs reuse an initialized model when possible and otherwise use the existing browser cache. The worker-session regression verifies reuse, maximum one resident worker, concurrency, preparation failure and idle release.
+
+Actual desktop browser preview, 27 December 2026: the same generic reviewed Hindi phrase produced valid playable audio on two successive runs. Cold first-use download plus synthesis: 54.9 s, 1.881938 s output; immediate warm repeat: 4.2 s, 1.891438 s output. Both players had readyState 4. The difference includes first-use network transfer and initialization, not an isolated inference acceleration. No physical phone speed, speaker identity, or real-whisper recognition accuracy claim is implied.
