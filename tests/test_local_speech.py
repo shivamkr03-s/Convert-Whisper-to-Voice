@@ -82,3 +82,23 @@ def test_validation_selected_hindi_conditioning():
     z=condition_hindi_whisper(np.zeros(SR,dtype=np.float32))
     assert np.count_nonzero(z)==0
     with pytest.raises(ValueError):condition_hindi_whisper(np.array([np.nan],dtype=np.float32))
+
+
+def test_cpu_retries_only_if_needed(monkeypatch):
+    from ml import predict
+    monkeypatch.setattr(predict,'DEVICE','cpu')
+    x=np.zeros(6*SR,dtype=np.float32)
+    x[100:SR*2]=.03
+    x[SR*3:SR*5]=.06
+    sizes=[]
+    def decode(samples):
+        sizes.append(len(samples))
+        return 'नमस्ते आप कैसे हैं'
+    monkeypatch.setattr(predict,'recognize',decode)
+    assert predict.recognize_interactive(x)==('नमस्ते आप कैसे हैं','')
+    assert sizes==[len(x)]
+    replies=iter(['कल कल कल','कल घर जाना है'])
+    monkeypatch.setattr(predict,'recognize',lambda samples:next(replies))
+    text,warning=predict.recognize_interactive(x[:SR])
+    assert text=='कल घर जाना है' and 'second pass' in warning
+    assert text_runs('नमस्ते world।')==[('hi','नमस्ते'),('en','world।')]

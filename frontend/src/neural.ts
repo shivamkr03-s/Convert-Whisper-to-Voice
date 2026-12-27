@@ -1,5 +1,5 @@
 import {SingleModelSession} from './worker-session'
-import {durationWarning,matchDuration,durationMismatch,durationMatchWarning,languageRuns,joinSpeechParts,suspiciousTranscript,synthesisBudgetWarning} from './speech-quality'
+import {unsupportedSpeech,matchDuration,durationMismatch,durationMatchWarning,languageRuns,joinSpeechParts,suspiciousTranscript,synthesisBudgetWarning} from './speech-quality'
 type Progress=(stage:string)=>void
 export function decodeWav(base64:string){
  const b=Uint8Array.from(atob(base64),c=>c.charCodeAt(0)),d=new DataView(b.buffer)
@@ -28,10 +28,13 @@ export function encodeWav(x:Float32Array,rate:number){
  for(let i=0;i<bytes.length;i+=16384)out+=String.fromCharCode(...bytes.subarray(i,i+16384))
  return btoa(out)
 }
+const aborters=new WeakMap<Worker,()=>void>()
+export function cancelSpeech(){session.cancel(worker=>aborters.get(worker)?.())}
 function runWorker(worker:Worker,data:any,progress:Progress,transfer:Transferable[]=[],keep=false):Promise<any>{
  return new Promise((resolve,reject)=>{
   const timer=setTimeout(()=>finish(new Error('Neural model timed out. Check your connection and retry.')),15*60*1000)
-  function finish(error?:Error,result?:any){clearTimeout(timer);worker.onmessage=null;worker.onerror=null;if(error||!keep)worker.terminate();error?reject(error):resolve(result)}
+  function finish(error?:Error,result?:any){aborters.delete(worker);clearTimeout(timer);worker.onmessage=null;worker.onerror=null;if(error||!keep)worker.terminate();error?reject(error):resolve(result)}
+  aborters.set(worker,()=>finish(new Error('Cancelled')))
   worker.onmessage=({data:m})=>{if(m.error)finish(new Error(m.error));else if(m.done)finish(undefined,m);else if(m.stage)progress(m.stage)}
   worker.onerror=e=>finish(new Error(e.message||'Neural worker failed'))
   worker.postMessage(data,transfer)
@@ -43,28 +46,29 @@ function warm(task:'prepare-asr'|'prepare-voice',language:'hi'|'en',progress:Pro
  return session.prepare(task+':'+language,{task,language},progress)
 }
 async function execute(data:any,progress:Progress,transfer:Transferable[]=[]):Promise<any>{
- const key=(data.task==='asr'?'prepare-asr':'prepare-voice')+':'+data.language
+ const key=(data.task==='asr'?'prepare-asr':'prepare-voice')+':'+data.language+(data.small?'-small':'')
  return session.execute(key,data,progress,transfer)
 }
 export function prepareSpeech(language:'hi'|'en',progress:Progress){return warm('prepare-asr',language,progress)}
 export function prepareVoice(language:'hi'|'en',progress:Progress){return warm('prepare-voice',language,progress)}
-export async function regenerate(audio:string|undefined,language:'hi'|'en',corrected:string|undefined,progress:Progress,onTranscript?:(text:string)=>void,careful=true,reviewOnly=false,keepDuration=true){
+export async function regenerate(audio:string|undefined,language:'hi'|'en',corrected:string|undefined,progress:Progress,onTranscript?:(text:string)=>void,careful=true,reviewOnly=false,keepDuration=false,compare=false,small=false){
  const start=performance.now()
- let transcript=corrected?.trim()||'',warning='',inputSeconds=audio?(atob(audio).length-44)/32000:0
+ let transcript=corrected?.trim()||'',warning='',alternative='',inputSeconds=audio?(atob(audio).length-44)/32000:0
  if(!transcript){
   if(!audio)throw Error('Record or upload a whisper first.')
   const samples=decodeWav(audio)
   progress('Loading speech recognizer (first use downloads model)')
-  const result=await execute({task:'asr',samples,language,careful},progress,[samples.buffer])
+  const result=await execute({task:'asr',samples,language,careful,compare,small:small&&language==='hi'},progress,[samples.buffer])
   transcript=String(result.text||'').trim()
   if(!transcript)throw Error('No speech recognized. Try a clearer whisper.')
+  alternative=String(result.alternative||'')
   warning=String(result.warning||'')
   if(result.missing?.length)warning='No words recognized in part(s): '+result.missing.join(', ')+'. Review the text before generating voice.'
  }
  onTranscript?.(transcript)
  warning=warning||(!corrected?suspiciousTranscript(transcript):'')||synthesisBudgetWarning(transcript,reviewOnly)
- if(reviewOnly||warning)return {stage:'Done',transcript,warning,seconds:(performance.now()-start)/1000}
- if(/[\u0600-\u06ff]/u.test(transcript)||!/[A-Za-z\u0900-\u097f]/u.test(transcript))throw Error('Recognition produced text in an unsupported script. Edit the transcript in Devanagari and select Generate from transcript.')
+ if(reviewOnly||warning)return {stage:'Done',transcript,warning,alternative,seconds:(performance.now()-start)/1000}
+ if(!/[A-Za-zअ-ह0-9०-९]/u.test(transcript)||unsupportedSpeech(transcript))throw Error('Use Devanagari Hindi or English text. Edit the transcript before generating.')
  progress('Loading neural voice (first use downloads model)')
  const runs=languageRuns(transcript,language),parts:Float32Array[]=new Array(runs.length)
  let rate=0
@@ -84,9 +88,10 @@ export async function regenerate(audio:string|undefined,language:'hi'|'en',corre
  // A large automatic word-count/tempo discrepancy can be hallucinated repetition
  // or omitted speech. Do not mask that by forcing the duration.
  if(mismatch&&!corrected&&keepDuration)return {stage:'Done',transcript,warning:mismatch+' Use Generate from transcript after reviewing.',seconds:(performance.now()-start)/1000}
- const audioOut=keepDuration?matchDuration(result.audio,result.rate,inputSeconds):result.audio
- const bilingual=runs.some(r=>r.language!==language)?'Mixed Hindi-English text uses two neural voices. For a consistent Hindi synthesis voice, use Devanagari spellings of English words; this is not original-speaker reconstruction. ':''
- const paceNote=keepDuration?durationMatchWarning(inputSeconds,rawSeconds):mismatch
+ const extreme=keepDuration&&inputSeconds>0&&(rawSeconds/inputSeconds>1.35||rawSeconds/inputSeconds<.75)
+ const audioOut=keepDuration&&!extreme?matchDuration(result.audio,result.rate,inputSeconds):result.audio
+ const bilingual=runs.some(r=>r.language!==runs[0].language)?'Mixed Hindi-English text uses two neural voices. For a consistent Hindi synthesis voice, use Devanagari spellings of English words; this is not original-speaker reconstruction. ':''
+ const paceNote=extreme?'Kept natural pace because matching this duration would distort the voice.':keepDuration?durationMatchWarning(inputSeconds,rawSeconds):mismatch
 
  return {stage:'Done',output:encodeWav(audioOut,result.rate),rate:result.rate,seconds:(performance.now()-start)/1000,transcript,warning:bilingual+(paceNote||'')}
 }

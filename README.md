@@ -3,6 +3,8 @@
 
 From Whispers to Words · academic research prototype
 
+[Transcript review, voice tone, WAV speed and trained method guide](docs/VoiceControls.md)
+
 **Hindi recognition improvements:** [Browser compact model](docs/CompactHindiConditioning.md) and [validation-selected local GPU decoder](docs/HindiDecoderSelection.md). These are synthetic-data diagnostics, not real Hindi whisper validation.
 
 **Phone-first web app:** [Browser quality and latency update](docs/PhoneFirstBrowserUpdate.md). Two on-device modes, installable offline app shell, no laptop required for browser conversion.

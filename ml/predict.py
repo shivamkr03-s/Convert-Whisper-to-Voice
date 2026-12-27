@@ -67,14 +67,26 @@ def recognize_interactive(x,careful=True):
         except (ImportError,OSError,RuntimeError):
             _gpu_asr_failed=True
             interactive_gpu_asr.cache_clear()
+    # Keep context for CPU users too. Only split when the first decode fails
+    # or contains a repeated decoder loop.
+    from ml.speech_quality import suspicious_transcript
+    try:
+        full=recognize(condition_hindi_whisper(x) if careful else normalize_chunk(x))
+    except ValueError:
+        full=''
+    if full and (not careful or not suspicious_transcript(full)):
+        return full,''
+    if not careful:
+        raise ValueError('No Hindi transcript detected. Try a clearer recording.')
     spans=speech_spans(x,careful)
     parts=[];missing=[]
     for i,(start,end) in enumerate(spans):
         try:parts.append(recognize(normalize_chunk(x[start:end])))
         except ValueError:missing.append(i+1)
     text=' '.join(parts).strip()
+    if not text and full:return full,suspicious_transcript(full)
     if not text:raise ValueError('No speech recognized. Try a clearer recording.')
-    warning=('No words recognized in part(s): '+', '.join(map(str,missing))+'. Review the transcript before generating voice.') if missing else ''
+    warning=('No words recognized in part(s): '+', '.join(map(str,missing))+'. Review the transcript before generating voice.') if missing else 'Recognition needed a second pass. Check the recovered words before generating.'
     return text,warning
 
 
@@ -156,7 +168,7 @@ def regenerate_local(x,corrected=None,careful=True,review_only=False,keep_durati
         return None,rate,transcript,'Generated speech is substantially longer. Check repeated or extra words, then Generate from transcript.'
     if shorter and not corrected and keep_duration:
         return None,rate,transcript,'Generated speech is substantially shorter. Review every word, then Generate from transcript; no shortened audio was returned.'
-    if any(lang=='en' for lang,_ in runs):warning='Mixed Hindi-English text uses separate neural voices; use Devanagari spellings for a consistent Hindi synthesis voice. Original speaker identity is not preserved.'
+    if len({lang for lang,_ in runs})>1:warning='Mixed Hindi-English text uses separate neural voices; use Devanagari spellings for a consistent Hindi synthesis voice. Original speaker identity is not preserved.'
     if shorter:warning=(warning+' ' if warning else '')+'Verify the transcript; speaking pace can differ.'
     return y,rate,transcript,warning
 

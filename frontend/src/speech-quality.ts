@@ -77,12 +77,15 @@ function segmentText(segments:RecognizedSegment[]){
  // Match bracketed whole segments only, so real spoken content is retained.
  return segments.filter(s=>!/^\s*[\[(]\s*(?:blank_audio|no speech|silence|music|applause|inaudible|noise|unintelligible)\s*[\])]\s*$/iu.test(s.text))
 }
+export function unsupportedSpeech(text:string){
+ return /\uFFFD/u.test(text)||/[\p{L}\p{M}]/u.test(text.replace(/[A-Za-z\u0900-\u097f]/gu,''))
+}
 export function recognitionWarning(samples:Float32Array,segments:RecognizedSegment[]){
  const retained=segmentText(segments),text=retained.map(s=>s.text).join(' ').trim()
  if(!text)return 'No words recognized. Try a clearer recording or enter a transcript.'
  const loop=suspiciousTranscript(text)
  if(loop)return loop
- if(/[\u0600-\u06ff]/u.test(text)||!/[A-Za-z\u0900-\u097f]/u.test(text))return 'The recognizer returned unsupported script or non-speech text. Review before generation.'
+ if(unsupportedSpeech(text)||!/[A-Za-z\u0900-\u097f]/u.test(text))return 'The recognizer returned unsupported script or non-speech text. Review before generation.'
  const active=activeSpeech(samples).filter(f=>f.active)
  const seconds=active.length*.02
  const words=text.match(/[\p{L}\p{M}\p{N}]+/gu)||[]
@@ -96,14 +99,45 @@ export function recognitionWarning(samples:Float32Array,segments:RecognizedSegme
  }
  return ''
 }
-export async function recognizeSpeech(samples:Float32Array,decode:RecognitionDecoder,careful=true,progress?:(message:string)=>void){
+export async function recognizeSpeech(samples:Float32Array,decode:RecognitionDecoder,careful=true,progress?:(message:string)=>void,
+ options:{raw?:Float32Array,compare?:boolean,language?:'en'|'hi'}={}){
+ const check=(input:Float32Array,segments:RecognizedSegment[])=>{
+  const text=segmentText(segments).map(x=>x.text).join(' ')
+  const wrongLanguage=options.language==='hi'&&!/[अ-ह]/u.test(text)&&/[a-z]/i.test(text)
+    ||options.language==='en'&&/[अ-ह]/u.test(text)
+  return recognitionWarning(input,segments)||(wrongLanguage?'Check the speech language and spelling before generating.':'')
+ }
  progress?.('Recognizing full recording (one pass)')
  const whole=await decode(normalizeChunk(samples))
  const firstText=segmentText(whole).map(s=>s.text).join(' ').trim()
- const warning=recognitionWarning(samples,whole)
+ const warning=check(samples,whole)
  // Fast mode always performs exactly one pass. Adaptive mode only retries a
  // visibly suspicious output, never splitting a good full-context decode.
  const spans=warning&&careful?planSpeechChunks(samples,true,3):[]
+ // For continuous speech there is no safe split. Retry from the unfiltered
+ // waveform with extra leading context, keeping the entire clip within 30 s.
+ if(careful&&options.raw&&(options.compare||warning&&spans.length<2)){
+  progress?.('Checking a second reading against the original audio')
+  const raw=options.raw,lead=Math.max(0,Math.min(RATE*.24,30*RATE-raw.length))
+  const alternate=new Float32Array(raw.length+lead)
+  alternate.set(lead===0&&samples===raw?conditionHindiWhisper(raw):raw,lead)
+  let second:RecognizedSegment[]
+  try{second=await decode(normalizeChunk(alternate))}
+  catch(error){
+   if(!firstText)throw error
+   return {text:firstText,missing:[],parts:2,warning:'Second reading failed. Check this first draft against your recording.'}
+  }
+  const secondText=segmentText(second).map(s=>s.text).join(' ').trim()
+  const secondWarning=check(alternate,second)
+  const preferSecond=!!secondText&&(!firstText||!!warning&&!secondWarning)
+  const text=preferSecond?secondText:firstText
+  const other=preferSecond?firstText:secondText
+  const differs=!!other&&transcriptKey(other)!==transcriptKey(text)
+  const note=differs?'The two readings differ. Compare both with your recording before generating.':
+   preferSecond?'The second pass recovered speech. Review the words before generating.':
+   !secondText?'The second pass found no speech. Check the first reading.':''
+  return {text,alternative:differs?other:'',missing:[],parts:2,warning:[preferSecond?secondWarning:warning,note].filter(Boolean).join(' ')}
+ }
  if(spans.length<2)return {text:firstText,missing:[],warning,parts:1}
  const parts:RecognizedSegment[]=[],missing:string[]=[]
  for(let i=0;i<spans.length;i++){
@@ -114,13 +148,17 @@ export async function recognizeSpeech(samples:Float32Array,decode:RecognitionDec
   parts.push(...local.map(s=>({...s,timeStart:Number.isFinite(s.timeStart)?s.timeStart!+start/RATE*1000:undefined,timeEnd:Number.isFinite(s.timeEnd)?s.timeEnd!+start/RATE*1000:undefined})))
  }
  const retryText=parts.map(s=>s.text).join(' ').trim()
- const retryWarning=recognitionWarning(samples,parts)
+ const retryWarning=check(samples,parts)
  // A retry may recover words, but it cannot establish which text is correct.
  // Preserve the best-supported draft, and require review instead of speaking
  // an uncertain alternative as if verified.
  const chooseRetry=!!retryText&&(!firstText||!retryWarning&&!missing.length)
  const reviewNote=chooseRetry?'Recognition needed an extra check. Review the recovered transcript before generation.':warning
- return {text:chooseRetry?retryText:firstText,missing:chooseRetry?missing:[],warning:reviewNote,parts:1+spans.length}
+ const alternative=transcriptKey(firstText)!==transcriptKey(retryText)?(chooseRetry?firstText:retryText):''
+ return {text:chooseRetry?retryText:firstText,alternative,missing:chooseRetry?missing:[],warning:reviewNote,parts:1+spans.length}
+}
+function transcriptKey(text:string){
+ return text.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim()
 }
 export function splitText(text:string,limit=140){
  const words=text.trim().split(/\s+/u).filter(Boolean),out:string[]=[]
@@ -180,11 +218,11 @@ export function preserveDuration(x:Float32Array,rate:number,inputSeconds:number)
 // MMS Hindi has no ASCII Latin letters in its published tokenizer vocabulary.
 // Keep mixed Hindi-English words instead of silently losing them in Hindi TTS.
 export function languageRuns(text:string,preferred:'hi'|'en'){
- const tokens=text.trim().match(/[\u0900-\u097f]+|[A-Za-z]+(?:['’-][A-Za-z]+)*|[^\u0900-\u097fA-Za-z]+/gu)||[]
+ const tokens=text.trim().match(/[\u0900-\u0963\u0970-\u097f]+|[A-Za-z]+(?:['’-][A-Za-z]+)*|[^\u0900-\u0963\u0970-\u097fA-Za-z]+/gu)||[]
  const runs:{language:'hi'|'en',text:string}[]=[]
  let pending=''
  for(const token of tokens){
-  const lang=/[\u0900-\u097f]/u.test(token)?'hi':/[A-Za-z]/u.test(token)?'en':null
+  const lang=/[\u0900-\u0963\u0970-\u097f]/u.test(token)?'hi':/[A-Za-z]/u.test(token)?'en':null
   if(!lang){pending+=token;continue}
   if(runs.length&&runs.at(-1)!.language===lang){runs.at(-1)!.text+=pending+token}
   else{

@@ -44,3 +44,7 @@ assert.match(headers['Permissions-Policy'],/microphone=\(self\)/)
 assert.match(main,/Review or generate transcript/)
 assert.match(main,/Dataset studio/)
 console.log('Neural browser bundles, private dataset UI and isolation headers validated')
+
+assert.match(workerJs,/ggml-hindi-small-q5_1\.bin/)
+assert.match(workerJs,/6813fed7ffa6c3fa14490c1f1788d2d8b6e3b7badf59a2f75fb4c5c21cf00f3f/)
+for(const label of ['Voice tone','Speaking speed','Swap readings','Hindi Small','Cancel','Laptop GPU methods'])assert.ok(main.includes(label),label)

@@ -132,3 +132,19 @@ body.light .hero h1 span{background:linear-gradient(95deg,#594be0,#176f90);backg
 .review-details{margin-top:13px;border-top:1px solid var(--edge);padding-top:11px}
 .review-details summary{font-size:13px;font-weight:600}
 @media(max-width:760px){.install-note{padding:13px;gap:10px;align-items:flex-start}.install-note>.pill{display:none}.install-icon{width:35px;height:35px;border-radius:10px}}
+
+.output-controls,.alternative,.pilot-select{border:1px solid var(--edge);border-radius:14px;padding:14px;background:color-mix(in srgb,var(--bg) 42%,var(--card));min-width:0}
+.output-controls small,.pilot-select small{display:block;line-height:1.5}
+.output-controls small,.output-controls label,.output-actions,.alternative{margin-top:10px}
+.output-controls .link,.output-actions .link,.alternative .link{font-size:13px}
+.output-controls label,.pilot-select label{min-height:24px}
+.pilot-select label{justify-content:space-between}
+.pilot-select{margin:8px 0 14px}
+.alternative p,.review-card textarea{overflow-wrap:anywhere}
+.review-card .link{min-height:40px}
+.output-actions{gap:10px}
+@media(max-width:760px){.converter-layout .review-card{order:3}.output-controls select,.pilot-select select{font-size:16px}.output-controls label,.pilot-select label{min-height:26px}}
+@media(max-width:500px){
+ nav:has(>button:nth-child(3):last-child){display:grid;grid-template-columns:repeat(3,1fr)}
+ nav:has(>button:nth-child(3):last-child) button{font-size:12px;justify-content:center;gap:5px;padding:5px 3px;flex-direction:column}
+}

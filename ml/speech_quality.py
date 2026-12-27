@@ -40,10 +40,10 @@ def condition_hindi_whisper(x):
 
 
 def text_runs(text, preferred='hi'):
-    tokens=re.findall(r"[\u0900-\u097f]+|[A-Za-z]+(?:['-][A-Za-z]+)*|[^\u0900-\u097fA-Za-z]+",text.strip())
+    tokens=re.findall(r"[\u0900-\u0963\u0970-\u097f]+|[A-Za-z]+(?:['-][A-Za-z]+)*|[^\u0900-\u0963\u0970-\u097fA-Za-z]+",text.strip())
     runs=[];pending=''
     for token in tokens:
-        lang='hi' if re.search(r'[\u0900-\u097f]',token) else 'en' if re.search('[A-Za-z]',token) else None
+        lang='hi' if re.search(r'[\u0900-\u0963\u0970-\u097f]',token) else 'en' if re.search('[A-Za-z]',token) else None
         if not lang:pending+=token;continue
         if runs and runs[-1][0]==lang:runs[-1]=(lang,runs[-1][1]+pending+token)
         else:

@@ -5,6 +5,12 @@ type Entry<W>={key:string,worker:W,state:'preparing'|'busy'|'idle',ready:Promise
 
 export class SingleModelSession<W extends WorkerLike>{
  private resident?:Entry<W>
+ private generation=0
+ cancel(abort:(worker:W)=>void){
+  this.generation++
+  const entry=this.resident
+  if(entry){abort(entry.worker);this.clear(entry)}
+ }
  private make:()=>W
  private run:(worker:W,data:any,progress:Progress,transfer:Transferable[])=>Promise<any>
  private idleMs:number
@@ -37,7 +43,10 @@ export class SingleModelSession<W extends WorkerLike>{
   const worker=this.make(),listeners=new Set<Progress>([progress])
   const entry:Entry<W>={key,worker,listeners,state:'preparing',ready:Promise.resolve(false)}
   this.resident=entry
-  entry.ready=Promise.resolve().then(()=>this.run(worker,data,stage=>listeners.forEach(fn=>fn(stage)),[])).then(()=>{
+  entry.ready=Promise.resolve().then(()=>{
+   if(this.resident!==entry)throw Error('Cancelled')
+   return this.run(worker,data,stage=>listeners.forEach(fn=>fn(stage)),[])
+  }).then(()=>{
    listeners.clear();this.idle(entry);return true
   }).catch(()=>{this.clear(entry);return false})
   return entry.ready
@@ -46,8 +55,10 @@ export class SingleModelSession<W extends WorkerLike>{
   // Wait for any already-running preparation, even when it is for another
   // language. Release that model before allocating this stage.
   if(this.resident?.state==='preparing'){
+   const generation=this.generation
    progress('Finishing automatic model preparation')
    await this.resident.ready
+   if(generation!==this.generation)throw Error('Cancelled')
   }
   let entry=this.resident
   if(entry?.state==='busy')throw Error('Another conversion is running. Retry after it finishes.')

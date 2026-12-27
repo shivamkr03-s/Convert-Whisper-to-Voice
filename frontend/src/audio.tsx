@@ -50,7 +50,7 @@ export function Player({clip,remove,t}:{clip:Clip,remove?:()=>void,t:T}){
  {audio&&<Wave audio={audio}/>}
  <audio controls ref={set} src={src(clip)} onPlay={e=>document.querySelectorAll('audio').forEach(a=>{if(a!==e.currentTarget)a.pause()})}/>
  <div className="row"><small>{clip.seconds.toFixed(2)} s · {clip.rate/1000} kHz · {Math.round(clip.audio.length*.75/1024)} KB</small>
- <select aria-label="Speed" onChange={e=>{if(audio)audio.playbackRate=+e.target.value}} defaultValue="1">{[.75,1,1.25,1.5,2].map(n=><option key={n} value={n}>{n}×</option>)}</select></div></div>
+ <select aria-label="Playback speed only" title="Playback only. Set WAV speed in Conversion settings." onChange={e=>{if(audio)audio.playbackRate=+e.target.value}} defaultValue="1">{[.75,1,1.25,1.5,2].map(n=><option key={n} value={n}>{n}×</option>)}</select></div></div>
 }
 export function Input({clip,change,t,onStart}:{clip?:Clip,change:(c?:Clip)=>void,t:T,onStart?:()=>void}){
  const input=useRef<HTMLInputElement>(null),rec=useRef<MediaRecorder|null>(null),canvas=useRef<HTMLCanvasElement>(null)
