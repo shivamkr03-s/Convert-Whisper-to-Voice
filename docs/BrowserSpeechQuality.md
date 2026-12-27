@@ -8,3 +8,5 @@
 - Regression checks: `node scripts/check_speech_quality.mjs`, `node scripts/check_web.mjs`, `node scripts/check_portable.mjs`; TypeScript and hosted build pass. No private recordings or transcripts are part of these tests or the repository.
 
 The transcript editor no longer has the prior 500-character cap. Review-only displays the complete recognized text. A separate 4,000-character synthesis budget never truncates it; it tells the user to split long edited passages. Inputs over 30 seconds are rejected rather than silently clipped.
+
+Live browser regression: accepted a 28.51225-second composite of five licensed Hindi validation utterances; the pause-aware recognizer ran all five parts without error and returned 342 transcript characters, including the final reference phrase substantially intact. An independent 1,065-character editor input retained every character and its final marker. This verifies completeness behavior for the tested case, not perfect ASR accuracy.

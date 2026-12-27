@@ -52,6 +52,18 @@ def load_experimental(mode,mtime):
     return model.to(DEVICE).eval(),c
 
 
+@lru_cache(maxsize=1)
+def load_residual_experimental(mode,mtime):
+    from ml.residual import ResidualMapper
+    checkpoint=torch.load(ROOT/'results'/(mode+'-residual-synthetic')/'best.pt',map_location='cpu',weights_only=True)
+    if checkpoint.get('mode')!=mode or not checkpoint.get('synthetic') or not checkpoint.get('residual') or checkpoint.get('epoch',0)<1:
+        raise ValueError('Expected trained, labeled synthetic residual checkpoint')
+    c=checkpoint['config']
+    model=ResidualMapper(mode,c)
+    model.load_state_dict(checkpoint['model'])
+    return model.to(DEVICE).eval(),c
+
+
 @torch.no_grad()
 def predict(x,mode):
     if mode=='regen':
@@ -62,6 +74,16 @@ def predict(x,mode):
             raise ValueError('No supported Hindi text to synthesize')
         y=model(**tokens).waveform[0].cpu().numpy()
         return y,model.config.sampling_rate,text
+    if mode in ('baseline_residual_exp','conformer_residual_exp','proposed_residual_exp'):
+        from ml.residual import residual_inputs
+        mode=mode.removesuffix('_residual_exp')
+        path=ROOT/'results'/(mode+'-residual-synthetic')/'best.pt'
+        model,c=load_residual_experimental(mode,path.stat().st_mtime_ns)
+        h,s=residual_inputs(x,mode,c)
+        mel,_,_=model(h[None].to(DEVICE),torch.tensor([len(h)],device=DEVICE),s[None].to(DEVICE))
+        y=speechbrain('hifigan').decode_batch(mel.transpose(1,2)).reshape(-1).cpu().numpy()
+        if not np.isfinite(y).all() or y.std()<1e-6:raise ValueError('Invalid residual vocoder output')
+        return y/max(1.,np.max(np.abs(y))),RATE,''
     if mode in ('baseline_exp','conformer_exp','proposed_exp'):
         mode=mode.removesuffix('_exp')
         path=ROOT/'results'/(mode+'-synthetic')/'best.pt'

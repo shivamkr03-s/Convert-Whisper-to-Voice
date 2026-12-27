@@ -4,7 +4,7 @@ import {Database,Download,Trash2,ArrowRight,Check,Mic,BookOpen} from 'lucide-rea
 import {Plot} from '@plots'
 import {api,Input,Player,type Clip,type T} from './audio'
 export const names:Record<string,string>={dsp:'Harmonic synthesis · DSP',regen:'Hindi / English ASR + TTS',baseline:'CNN + BiLSTM',conformer:'Conformer',proposed:'WavLM + ECAPA + Conformer'}
-export const experimentalNames:Record<string,string>={baseline_exp:'CNN + BiLSTM (synthetic pilot)',conformer_exp:'Conformer (synthetic pilot)',proposed_exp:'WavLM + ECAPA + Conformer (synthetic pilot)'}
+export const experimentalNames:Record<string,string>={baseline_exp:'CNN + BiLSTM (synthetic pilot)',conformer_exp:'Conformer (synthetic pilot)',proposed_exp:'WavLM + ECAPA + Conformer (synthetic pilot)',baseline_residual_exp:'Residual CNN + BiLSTM (synthetic pilot)',conformer_residual_exp:'Residual Conformer (synthetic pilot)',proposed_residual_exp:'Residual WavLM + ECAPA + Conformer (synthetic pilot)'}
 const localNames={...names,...experimentalNames}
 export function Recorder({t}:{t:T}){
  const [id,speaker]=useState(localStorage.speaker||''),[index,next]=useState(0),[s,sentence]=useState<any>(),[a,normal]=useState<Clip>(),[b,whisper]=useState<Clip>()

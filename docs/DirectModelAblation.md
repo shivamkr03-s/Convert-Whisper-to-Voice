@@ -32,3 +32,4 @@ The validation-selected epoch-3 checkpoint was evaluated once on the original 31
 | Residual Conformer epoch 3 | 40.38% | 20.78% |
 
 The residual result improves the original direct Conformer and both simple baselines on this synthetic partition. It does not establish real Hindi whisper accuracy or speaker identity preservation. Speaker and acoustic metrics remain to be collected before offering an additional local experimental model.
+Additional residual options are local-only and shown only after validated test improvement, with checkpoint-hash-matched finite WER, CER, and speaker similarity. Existing pilot checkpoints stay separate; real-whisper model gates remain false.

@@ -47,7 +47,7 @@ class Clip(BaseModel):
 
 
 class Conversion(Clip):
-    method:Literal['dsp','regen','baseline','conformer','proposed','baseline_exp','conformer_exp','proposed_exp']
+    method:Literal['dsp','regen','baseline','conformer','proposed','baseline_exp','conformer_exp','proposed_exp','baseline_residual_exp','conformer_residual_exp','proposed_residual_exp']
     denoise:bool=True
     save:bool=False
     keepDuration:bool=True
