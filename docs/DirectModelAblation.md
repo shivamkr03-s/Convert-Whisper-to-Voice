@@ -19,3 +19,16 @@ The optional residual mapper experiment starts from the source log-mel, with a z
 ## Residual Conformer exploratory validation (actual GPU training)
 
 Six epochs on the 97 synthetic training pairs, with 32 synthetic validation pairs used for acoustic loss. ASR diagnostic uses the same fixed ten-speaker validation subset as the oracle. Incumbent direct Conformer: WER 104.05%, CER 89.56%; zero residual: WER 40.54%, CER 25.53%; trained epoch 3: WER 32.43%, CER 18.76%; trained epoch 6: WER 32.43%, CER 20.73%. WER may exceed 100% because of insertion errors. Selected epoch 3 by validation WER then CER, before the held-out test. These are not real-whisper results. Held-out test evaluation is separate: python -m scripts.evaluate_residual --data DATA --checkpoint EPOCH3_CHECKPOINT --split test --output PRIVATE_TEST_REPORT.
+
+## Frozen held-out residual Conformer result (actual GPU inference)
+
+The validation-selected epoch-3 checkpoint was evaluated once on the original 31 synthetic held-out utterances (13 unseen speakers). Dataset SHA256: 410818a3a53407626e12cd05bf6b48eda87b4da22084073a4986f7df78fdb473. Checkpoint SHA256: 158112db6afec40a8fd81350f99ba391e85672075fe14fe337250132a1401050. CUDA RTX 3050 evaluation.
+
+| Method | WER | CER |
+|---|---:|---:|
+| Original Conformer pilot | 114.25% | 101.24% |
+| Raw pseudo-whisper | 46.79% | 30.31% |
+| Gain normalization | 44.66% | 23.83% |
+| Residual Conformer epoch 3 | 40.38% | 20.78% |
+
+The residual result improves the original direct Conformer and both simple baselines on this synthetic partition. It does not establish real Hindi whisper accuracy or speaker identity preservation. Speaker and acoustic metrics remain to be collected before offering an additional local experimental model.
