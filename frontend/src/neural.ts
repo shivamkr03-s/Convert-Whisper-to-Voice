@@ -1,4 +1,4 @@
-import {durationWarning,preserveDuration} from './speech-quality'
+import {durationWarning,preserveDuration,languageRuns,joinAudio} from './speech-quality'
 type Progress=(stage:string)=>void
 export function decodeWav(base64:string){
  const b=Uint8Array.from(atob(base64),c=>c.charCodeAt(0)),d=new DataView(b.buffer)
@@ -52,14 +52,27 @@ export async function regenerate(audio:string|undefined,language:'hi'|'en',corre
  if(transcript.length>500)throw Error('Limit the transcript to 500 characters.')
  onTranscript?.(transcript)
  if(reviewOnly||warning)return {stage:'Done',transcript,warning,seconds:(performance.now()-start)/1000}
- if(language==='hi'&&(!/[\u0900-\u097f]/u.test(transcript)||/[\u0600-\u06ff]/u.test(transcript)))throw Error('Recognition produced text in an unsupported script. Edit the transcript in Devanagari and select Generate from transcript.')
+ if(/[\u0600-\u06ff]/u.test(transcript)||!/[A-Za-z\u0900-\u097f]/u.test(transcript))throw Error('Recognition produced text in an unsupported script. Edit the transcript in Devanagari and select Generate from transcript.')
  progress('Loading neural voice (first use downloads model)')
- const result=await execute({task:'tts',text:transcript,language},progress)
+ const runs=languageRuns(transcript,language),parts:Float32Array[]=new Array(runs.length)
+ let rate=0
+ // One worker per language releases memory after all its runs, then reconstruct
+ // the original order. The bilingual voices differ; words aren't discarded.
+ for(const lang of ['hi','en'] as const){
+  const ids=runs.map((r,i)=>r.language===lang?i:-1).filter(i=>i>=0)
+  if(!ids.length)continue
+  const batch=await execute({task:'tts',texts:ids.map(i=>runs[i].text),language:lang},progress)
+  if(rate&&rate!==batch.rate)throw Error('Bilingual voice model sample rates differ')
+  rate=batch.rate
+  ids.forEach((id,j)=>parts[id]=batch.audioParts[j])
+ }
+ const result={audio:joinAudio(parts,rate),rate}
  const rawSeconds=result.audio.length/result.rate
  const short=durationWarning(inputSeconds,rawSeconds)
  // A substantial difference may be omitted words: do not hide it by stretching.
  if(short&&!corrected&&keepDuration)return {stage:'Done',transcript,warning:short+' Use Generate from transcript after reviewing.',seconds:(performance.now()-start)/1000}
  const audioOut=keepDuration?preserveDuration(result.audio,result.rate,inputSeconds):result.audio
+ const bilingual=runs.some(r=>r.language!==language)?'Mixed Hindi-English words use their respective neural voices; speaker tone may change. ':''
  const paceNote=keepDuration&&audioOut.length>result.audio.length&&inputSeconds/rawSeconds>1.5?'Duration matched to your input; speaking pace is slowed. Verify the full transcript.':''
- return {stage:'Done',output:encodeWav(audioOut,result.rate),rate:result.rate,seconds:(performance.now()-start)/1000,transcript,warning:paceNote||(!keepDuration?short:'')}
+ return {stage:'Done',output:encodeWav(audioOut,result.rate),rate:result.rate,seconds:(performance.now()-start)/1000,transcript,warning:bilingual+(paceNote||(!keepDuration?short:''))}
 }

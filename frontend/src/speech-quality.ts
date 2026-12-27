@@ -97,3 +97,30 @@ export function preserveDuration(x:Float32Array,rate:number,inputSeconds:number)
  for(let i=0;i<fade;i++)y[y.length-fade+i]*=1-i/fade
  return y
 }
+
+// MMS Hindi has no ASCII Latin letters in its published tokenizer vocabulary.
+// Keep mixed Hindi-English words instead of silently losing them in Hindi TTS.
+export function languageRuns(text:string,preferred:'hi'|'en'){
+ const tokens=text.trim().match(/[\u0900-\u097f]+|[A-Za-z]+(?:['’-][A-Za-z]+)*|[^\u0900-\u097fA-Za-z]+/gu)||[]
+ const runs:{language:'hi'|'en',text:string}[]=[]
+ let pending=''
+ for(const token of tokens){
+  const lang=/[\u0900-\u097f]/u.test(token)?'hi':/[A-Za-z]/u.test(token)?'en':null
+  if(!lang){pending+=token;continue}
+  if(runs.length&&runs.at(-1)!.language===lang){runs.at(-1)!.text+=pending+token}
+  else{
+   if(runs.length)runs.at(-1)!.text+=pending
+   runs.push({language:lang,text:(runs.length?'':pending)+token})
+  }
+  pending=''
+ }
+ if(runs.length)runs.at(-1)!.text+=pending
+ return (runs.length?runs:[{language:preferred,text}]).map(r=>({...r,text:r.text.trim()})).filter(r=>r.text)
+}
+
+// MMS tokenizers do not reliably contain every written numeral. Speak each
+// digit in sequence rather than dropping unknown digits (e.g. IDs/dates).
+export function spokenDigits(text:string,language:'hi'|'en'){
+ const digits=language==='hi'?['शून्य','एक','दो','तीन','चार','पाँच','छह','सात','आठ','नौ']:['zero','one','two','three','four','five','six','seven','eight','nine']
+ return text.replace(/[0-9०-९]+/gu,s=>' '+Array.from(s,c=>digits[c.charCodeAt(0)>127?c.charCodeAt(0)-0x966:Number(c)]).join(' ')+' ').replace(/\s+/gu,' ').trim()
+}

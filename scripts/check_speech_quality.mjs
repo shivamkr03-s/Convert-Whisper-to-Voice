@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {planSpeechChunks,normalizeChunk,splitText,joinAudio,durationWarning,preserveDuration,RATE} from '../frontend/src/speech-quality.ts'
+import {planSpeechChunks,normalizeChunk,splitText,joinAudio,durationWarning,preserveDuration,languageRuns,spokenDigits,RATE} from '../frontend/src/speech-quality.ts'
 const x=new Float32Array(9*RATE)
 for(const [start,end,gain] of [[.2,2.7,.03],[3.15,5.8,.07],[6.35,8.6,.025]]){
  for(let i=Math.round(start*RATE);i<end*RATE;i++)x[i]=gain*Math.sin(i*.137)*(0.6+.4*Math.sin(i*.007))
@@ -30,4 +30,9 @@ let crossings=0
 for(let i=1;i<stretched.length;i++)if(stretched[i-1]<0&&stretched[i]>=0)crossings++
 assert.ok(Math.abs(crossings/8.69-180)<12, 'Pitch drifted while stretching')
 assert.strictEqual(preserveDuration(source,RATE,3),source)
+const mixed=languageRuns('मैंने engineering college से पढ़ाई की।','hi')
+assert.deepEqual(mixed,[{language:'hi',text:'मैंने'},{language:'en',text:'engineering college'},{language:'hi',text:'से पढ़ाई की।'}])
+assert.equal(languageRuns('I study computer science.','en').length,1)
+assert.equal(spokenDigits('मेरे ७९ रुपए','hi'),'मेरे सात नौ रुपए')
+assert.equal(spokenDigits('code 2027','en'),'code two zero two seven')
 console.log('Pause-aware coverage, gain, transcript partition, waveform assembly and duration-warning regression tests passed')
