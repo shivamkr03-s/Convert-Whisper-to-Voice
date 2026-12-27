@@ -61,3 +61,34 @@ def validate_text(text):
         raise ValueError('Unsupported script detected. Review in Devanagari Hindi or English before generating.')
     if not re.search(r'[A-Za-z\u0900-\u097f]',text):
         raise ValueError('No supported spoken text. Review the transcript.')
+
+
+def suspicious_transcript(text):
+    # Python \w excludes some combining marks in Hindi; use Unicode categories.
+    words="".join(c if c.isspace() or unicodedata.category(c)[0] in 'LMN' else ' ' for c in text.casefold()).split()
+    for size in range(1,6):
+        for i in range(len(words)-size*3+1):
+            a=words[i:i+size]
+            if a==words[i+size:i+size*2]==words[i+size*2:i+size*3]:
+                return "Repeated words or phrases detected. Review the transcript before generating speech."
+    return ""
+
+def join_speech_parts(parts,rate):
+    if not parts:raise ValueError("No speech parts")
+    processed=[];edge=round(rate*.026);fade=round(rate*.006)
+    for part in parts:
+        x=np.asarray(part,dtype=np.float32)
+        threshold=max(.0005,float(np.max(abs(x)))*.006)
+        active=np.flatnonzero(abs(x)>=threshold)
+        if not len(active):raise ValueError("Empty generated speech part")
+        y=x[max(0,active[0]-edge):min(len(x),active[-1]+edge+1)].copy()
+        values=y[abs(y)>threshold]
+        rms=float(np.sqrt(np.mean(values**2))) if len(values) else 0
+        gain=min(1.65,.92/max(float(abs(y).max()),1e-9),.13/max(rms,1e-9))
+        y*=gain
+        n=min(fade,len(y)//2)
+        if n:
+            window=np.linspace(0,1,n,dtype=np.float32)
+            y[:n]*=window;y[-n:]*=window[::-1]
+        processed.append(y)
+    return np.concatenate([a for i,v in enumerate(processed) for a in ((np.zeros(round(rate*.055),np.float32),v) if i else (v,))])

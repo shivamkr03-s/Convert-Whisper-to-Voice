@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {planSpeechChunks,normalizeChunk,splitText,joinAudio,durationWarning,preserveDuration,matchDuration,durationMismatch,languageRuns,spokenDigits,synthesisBudgetWarning,inputSampleCount,RATE} from '../frontend/src/speech-quality.ts'
+import {planSpeechChunks,normalizeChunk,splitText,joinAudio,durationWarning,preserveDuration,matchDuration,durationMismatch,languageRuns,spokenDigits,synthesisBudgetWarning,inputSampleCount,RATE,joinSpeechParts,suspiciousTranscript} from '../frontend/src/speech-quality.ts'
 const x=new Float32Array(9*RATE)
 for(const [start,end,gain] of [[.2,2.7,.03],[3.15,5.8,.07],[6.35,8.6,.025]]){
  for(let i=Math.round(start*RATE);i<end*RATE;i++)x[i]=gain*Math.sin(i*.137)*(0.6+.4*Math.sin(i*.007))
@@ -67,3 +67,14 @@ assert.match(durationMismatch(8.69,21.82),/longer/)
 assert.match(durationMismatch(8.69,4.19),/shorter/)
 assert.equal(durationMismatch(8.69,8.69),'')
 console.log('Bidirectional exact-duration regression passed; pitch and final marker retained')
+
+const partA=new Float32Array(RATE).map((_,i)=>i>1600&&i<14400?.03*Math.sin(i*.13):0)
+const partB=new Float32Array(RATE).map((_,i)=>i>1600&&i<14400?.2*Math.sin(i*.17):0)
+const stitched=joinSpeechParts([partA,partB],RATE)
+assert.ok(stitched.length>=25600&&stitched.length<2*RATE+1000)
+assert.ok(stitched.every(v=>Number.isFinite(v)&&Math.abs(v)<=1))
+assert.equal(stitched[0],0);assert.equal(stitched.at(-1),0)
+assert.ok(suspiciousTranscript('hello there hello there hello there'))
+assert.ok(suspiciousTranscript('\u0928\u092e\u0938\u094d\u0924\u0947 \u0928\u092e\u0938\u094d\u0924\u0947 \u0928\u092e\u0938\u094d\u0924\u0947'))
+assert.equal(suspiciousTranscript('I am practicing Hindi today'),'')
+console.log('Continuity and repeated-word safeguards passed')

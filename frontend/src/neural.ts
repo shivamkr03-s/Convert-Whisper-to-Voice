@@ -1,4 +1,4 @@
-import {durationWarning,matchDuration,durationMismatch,durationMatchWarning,languageRuns,joinAudio,synthesisBudgetWarning} from './speech-quality'
+import {durationWarning,matchDuration,durationMismatch,durationMatchWarning,languageRuns,joinSpeechParts,suspiciousTranscript,synthesisBudgetWarning} from './speech-quality'
 type Progress=(stage:string)=>void
 export function decodeWav(base64:string){
  const b=Uint8Array.from(atob(base64),c=>c.charCodeAt(0)),d=new DataView(b.buffer)
@@ -81,7 +81,7 @@ export async function regenerate(audio:string|undefined,language:'hi'|'en',corre
   if(result.missing?.length)warning='No words recognized in part(s): '+result.missing.join(', ')+'. Review the text before generating voice.'
  }
  onTranscript?.(transcript)
- warning=warning||synthesisBudgetWarning(transcript,reviewOnly)
+ warning=warning||(!corrected?suspiciousTranscript(transcript):'')||synthesisBudgetWarning(transcript,reviewOnly)
  if(reviewOnly||warning)return {stage:'Done',transcript,warning,seconds:(performance.now()-start)/1000}
  if(/[\u0600-\u06ff]/u.test(transcript)||!/[A-Za-z\u0900-\u097f]/u.test(transcript))throw Error('Recognition produced text in an unsupported script. Edit the transcript in Devanagari and select Generate from transcript.')
  progress('Loading neural voice (first use downloads model)')
@@ -97,14 +97,14 @@ export async function regenerate(audio:string|undefined,language:'hi'|'en',corre
   rate=batch.rate
   ids.forEach((id,j)=>parts[id]=batch.audioParts[j])
  }
- const result={audio:joinAudio(parts,rate),rate}
+ const result={audio:joinSpeechParts(parts,rate),rate}
  const rawSeconds=result.audio.length/result.rate
  const mismatch=durationMismatch(inputSeconds,rawSeconds)
  // A large automatic word-count/tempo discrepancy can be hallucinated repetition
  // or omitted speech. Do not mask that by forcing the duration.
  if(mismatch&&!corrected&&keepDuration)return {stage:'Done',transcript,warning:mismatch+' Use Generate from transcript after reviewing.',seconds:(performance.now()-start)/1000}
  const audioOut=keepDuration?matchDuration(result.audio,result.rate,inputSeconds):result.audio
- const bilingual=runs.some(r=>r.language!==language)?'Mixed Hindi-English words use their respective neural voices; speaker tone may change. ':''
+ const bilingual=runs.some(r=>r.language!==language)?'Mixed Hindi-English text uses two neural voices. For a consistent Hindi synthesis voice, use Devanagari spellings of English words; this is not original-speaker reconstruction. ':''
  const paceNote=keepDuration?durationMatchWarning(inputSeconds,rawSeconds):mismatch
 
  return {stage:'Done',output:encodeWav(audioOut,result.rate),rate:result.rate,seconds:(performance.now()-start)/1000,transcript,warning:bilingual+(paceNote||'')}

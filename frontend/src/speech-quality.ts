@@ -192,3 +192,43 @@ export function durationMatchWarning(input:number,output:number){
  if(factor<.85)return 'Duration matched without cutting audio. Speech tempo is slower; verify the transcript.'
  return 'Duration matched with pitch-preserving tempo adjustment.'
 }
+
+// Keep segment loudness consistent and smooth boundaries without discarding
+// voiced content. Only trim conservative outer silence of generated parts.
+export function joinSpeechParts(parts:Float32Array[],rate:number){
+ if(!parts.length)return new Float32Array(0)
+ const gap=Math.round(rate*.055),fade=Math.round(rate*.006)
+ const prepared=parts.map(part=>{
+  let peak=0;for(const v of part)peak=Math.max(peak,Math.abs(v))
+  const threshold=Math.max(.0005,peak*.006),edge=Math.round(rate*.026)
+  let left=0,right=part.length
+  while(left<right&&Math.abs(part[left])<threshold)left++
+  while(right>left&&Math.abs(part[right-1])<threshold)right--
+  // Retain 26ms around every active boundary.
+  left=Math.max(0,left-edge);right=Math.min(part.length,right+edge)
+  const y=part.slice(left,right)
+  let power=0,active=0,p=0
+  for(const v of y){p=Math.max(p,Math.abs(v));if(Math.abs(v)>threshold){power+=v*v;active++}}
+  const rms=Math.sqrt(power/Math.max(1,active)),gain=Math.min(1.65,.92/Math.max(p,1e-9),.13/Math.max(rms,1e-9))
+  const n=Math.min(fade,Math.floor(y.length/2))
+  for(let i=0;i<y.length;i++)y[i]*=gain*Math.min(1,n?i/n:1,n?(y.length-1-i)/n:1)
+  return y
+ })
+ const out=new Float32Array(prepared.reduce((n,p)=>n+p.length,0)+gap*(prepared.length-1))
+ let offset=0
+ for(const part of prepared){out.set(part,offset);offset+=part.length+gap}
+ return out
+}
+
+// Detect only obvious repeated decoder loops; never silently delete or rewrite
+// words from a person's recording. Normal intentional repetition can be reviewed.
+export function suspiciousTranscript(text:string){
+ const words=text.toLocaleLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu,' ').trim().split(/\s+/u).filter(Boolean)
+ for(const size of [1,2,3,4,5]){
+  for(let i=0;i+size*3<=words.length;i++){
+   const f=words.slice(i,i+size).join(' ')
+   if(f===words.slice(i+size,i+2*size).join(' ')&&f===words.slice(i+2*size,i+3*size).join(' '))return 'Repeated words or phrases detected. Review the transcript before generating speech.'
+  }
+ }
+ return ''
+}

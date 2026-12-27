@@ -33,3 +33,16 @@ def test_review_no_output_without_ready_model(monkeypatch):
     text='नमस्ते '+('शब्द '*900)
     y,rate,returned,warning=predict.regenerate_local(None,corrected=text)
     assert y is None and returned==text.strip() and 'preserved' in warning
+
+def test_join_speech_parts_and_repeat():
+    from ml.speech_quality import join_speech_parts,suspicious_transcript
+    a=np.zeros(SR,dtype=np.float32);b=a.copy()
+    a[1600:14400]=.03*np.sin(np.arange(12800)*.13)
+    b[1600:14400]=.2*np.sin(np.arange(12800)*.17)
+    out=join_speech_parts([a,b],SR)
+    assert 25600<=len(out)<2*SR+1000
+    assert np.isfinite(out).all() and np.max(abs(out))<=1
+    assert out[0]==0 and out[-1]==0
+    assert suspicious_transcript("hello there hello there hello there")
+    assert suspicious_transcript("\u0928\u092e\u0938\u094d\u0924\u0947 "*3)
+    assert not suspicious_transcript("I am practicing Hindi today")

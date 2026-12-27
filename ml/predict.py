@@ -67,7 +67,7 @@ def load_residual_experimental(mode,mtime):
 @torch.no_grad()
 def regenerate_local(x,corrected=None,careful=True,review_only=False,keep_duration=True,original_seconds=0):
     """Interactive path: preserve words and require review for incomplete output."""
-    from ml.speech_quality import speech_spans,normalize_chunk,text_runs,spoken_digits,text_chunks,validate_text
+    from ml.speech_quality import speech_spans,normalize_chunk,text_runs,spoken_digits,text_chunks,validate_text,suspicious_transcript,join_speech_parts
     transcript=(corrected or '').strip()
     missing=[]
     if not transcript:
@@ -80,6 +80,7 @@ def regenerate_local(x,corrected=None,careful=True,review_only=False,keep_durati
         transcript=' '.join(parts).strip()
         if not transcript:raise ValueError('No speech recognized. Try a clearer recording.')
     warning=('No words recognized in part(s): '+', '.join(map(str,missing))+'. Review the transcript before generating voice.') if missing else ''
+    if not corrected and not warning:warning=suspicious_transcript(transcript)
     if not review_only and len(transcript)>4000:
         warning='Transcript preserved in full. Split it into shorter passages for synthesis (4,000 characters per generation).'
     if review_only or warning:return None,16000,transcript,warning
@@ -99,7 +100,7 @@ def regenerate_local(x,corrected=None,careful=True,review_only=False,keep_durati
             if rate and sample_rate!=rate:raise ValueError('The language models have different output rates.')
             rate=sample_rate;audio.append(sample.astype(np.float32))
     if not audio:raise ValueError('No supported text to synthesize.')
-    y=np.concatenate([a for i,v in enumerate(audio) for a in ((np.zeros(round(rate*.14),np.float32),v) if i else (v,))])
+    y=join_speech_parts(audio,rate)
     duration=len(y)/rate
     shorter=original_seconds>=3 and duration<original_seconds*.67
     longer=original_seconds>=3 and duration>original_seconds*1.5
@@ -107,7 +108,7 @@ def regenerate_local(x,corrected=None,careful=True,review_only=False,keep_durati
         return None,rate,transcript,'Generated speech is substantially longer. Check repeated or extra words, then Generate from transcript.'
     if shorter and not corrected and keep_duration:
         return None,rate,transcript,'Generated speech is substantially shorter. Review every word, then Generate from transcript; no shortened audio was returned.'
-    if any(lang=='en' for lang,_ in runs):warning='Mixed Hindi-English text uses separate neural voices; original speaker identity is not preserved.'
+    if any(lang=='en' for lang,_ in runs):warning='Mixed Hindi-English text uses separate neural voices; use Devanagari spellings for a consistent Hindi synthesis voice. Original speaker identity is not preserved.'
     if shorter:warning=(warning+' ' if warning else '')+'Verify the transcript; speaking pace can differ.'
     return y,rate,transcript,warning
 

@@ -1,4 +1,4 @@
-import {planSpeechChunks,normalizeChunk,splitText,joinAudio,RATE,spokenDigits} from './speech-quality'
+import {planSpeechChunks,normalizeChunk,splitText,joinSpeechParts,RATE,spokenDigits} from './speech-quality'
 // Dedicated one-shot workers release model memory between stages.
 const RUNTIME='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/transformers.min.js'
 const WHISPER_RUNTIME='/vendor/whisper-wasm/index.es.js'
@@ -99,7 +99,7 @@ scope.onmessage=async({data}:MessageEvent)=>{
     if(rate&&rate!==result.sampling_rate)throw Error('Voice model sample rate changed')
     rate=result.sampling_rate;parts.push(new Float32Array(result.audio))
    }
-   audioParts.push(joinAudio(parts,rate))
+   audioParts.push(joinSpeechParts(parts,rate))
   }
   scope.postMessage({done:true,audioParts,rate},audioParts.map(a=>a.buffer))
  }catch(e){scope.postMessage({error:phase+': '+String(e)})}
