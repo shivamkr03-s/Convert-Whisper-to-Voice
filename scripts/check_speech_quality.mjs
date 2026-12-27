@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {planSpeechChunks,normalizeChunk,splitText,joinAudio,durationWarning,preserveDuration,languageRuns,spokenDigits,synthesisBudgetWarning,inputSampleCount,RATE} from '../frontend/src/speech-quality.ts'
+import {planSpeechChunks,normalizeChunk,splitText,joinAudio,durationWarning,preserveDuration,matchDuration,durationMismatch,languageRuns,spokenDigits,synthesisBudgetWarning,inputSampleCount,RATE} from '../frontend/src/speech-quality.ts'
 const x=new Float32Array(9*RATE)
 for(const [start,end,gain] of [[.2,2.7,.03],[3.15,5.8,.07],[6.35,8.6,.025]]){
  for(let i=Math.round(start*RATE);i<end*RATE;i++)x[i]=gain*Math.sin(i*.137)*(0.6+.4*Math.sin(i*.007))
@@ -50,3 +50,20 @@ assert.equal(inputSampleCount(29.8),476800)
 assert.equal(inputSampleCount(30),480000)
 assert.throws(()=>inputSampleCount(30.01))
 console.log('Pause-aware coverage, gain, transcript partition, waveform assembly and duration-warning regression tests passed')
+
+
+// Regression for the reported 8.69 -> 21.82s mismatch: exact duration in both directions.
+const longSeconds=21.82,targetSeconds=8.69
+const long=Float32Array.from({length:Math.round(longSeconds*RATE)},(_,i)=>.25*Math.sin(2*Math.PI*(i>(longSeconds-.8)*RATE?310:180)*i/RATE))
+const matched=matchDuration(long,RATE,targetSeconds)
+assert.equal(matched.length,Math.round(targetSeconds*RATE))
+assert.ok(matched.every(v=>Number.isFinite(v)&&Math.abs(v)<=1))
+const countCross=(signal,start,end)=>{let n=0;for(let i=start+1;i<end;i++)if(signal[i-1]<0&&signal[i]>=0)n++;return n/((end-start)/RATE)}
+assert.ok(Math.abs(countCross(matched,RATE,2*RATE)-180)<20,'Compression changed pitch')
+assert.ok(Math.abs(countCross(matched,matched.length-Math.round(.13*RATE),matched.length)-310)<45,'Final speech marker lost')
+assert.equal(matchDuration(source,RATE,8.69).length,Math.round(8.69*RATE))
+assert.equal(matchDuration(long,RATE,0),long)
+assert.match(durationMismatch(8.69,21.82),/longer/)
+assert.match(durationMismatch(8.69,4.19),/shorter/)
+assert.equal(durationMismatch(8.69,8.69),'')
+console.log('Bidirectional exact-duration regression passed; pitch and final marker retained')

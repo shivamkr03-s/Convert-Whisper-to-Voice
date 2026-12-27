@@ -102,6 +102,9 @@ def regenerate_local(x,corrected=None,careful=True,review_only=False,keep_durati
     y=np.concatenate([a for i,v in enumerate(audio) for a in ((np.zeros(round(rate*.14),np.float32),v) if i else (v,))])
     duration=len(y)/rate
     shorter=original_seconds>=3 and duration<original_seconds*.67
+    longer=original_seconds>=3 and duration>original_seconds*1.5
+    if longer and not corrected and keep_duration:
+        return None,rate,transcript,'Generated speech is substantially longer. Check repeated or extra words, then Generate from transcript.'
     if shorter and not corrected and keep_duration:
         return None,rate,transcript,'Generated speech is substantially shorter. Review every word, then Generate from transcript; no shortened audio was returned.'
     if any(lang=='en' for lang,_ in runs):warning='Mixed Hindi-English text uses separate neural voices; original speaker identity is not preserved.'

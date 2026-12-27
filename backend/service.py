@@ -12,7 +12,7 @@ from threading import Lock
 from pathlib import Path
 
 from backend import store
-from ml.audio import SR, wav, decode, clean, analyze, harmonic, preserve_duration
+from ml.audio import SR, wav, decode, clean, analyze, harmonic, match_duration
 
 pool = ThreadPoolExecutor(1)
 jobs = {}
@@ -154,9 +154,11 @@ def run(key,raw,method,denoise,save,keep_duration=True,corrected=None,careful=Tr
                 from ml.predict import predict
                 y,rate,transcript=predict(x,method)
         result_seconds=len(y)/rate
-        if keep_duration and result_seconds<original_seconds:
-            y=preserve_duration(y,rate,original_seconds)
-            warning=(warning+' ' if warning else '')+'Duration matched to your input. Speech may sound slower; verify the content.'
+        if keep_duration and original_seconds>0 and abs(result_seconds-original_seconds)>1/rate:
+            y=match_duration(y,rate,original_seconds)
+            factor=result_seconds/original_seconds
+            note=(f"Duration matched without cutting the tail. Speech tempo is {factor:.2f}x faster; turn off duration matching for natural pace." if factor>1.15 else "Duration matched with pitch-preserving tempo adjustment. Verify the transcript.")
+            warning=(warning+' ' if warning else '')+note
         result=wav(y,rate)
         elapsed=round(time.perf_counter()-start,3)
         if save and original is not None:

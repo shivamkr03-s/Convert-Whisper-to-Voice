@@ -162,3 +162,17 @@ def preserve_duration(x,rate,original_seconds):
     result=librosa.effects.time_stretch(y,rate=len(y)/target)
     if len(result)<target:result=np.pad(result,(0,target-len(result)))
     return result.astype(np.float32)
+
+
+def match_duration(x,rate,original_seconds):
+    """Bidirectional interactive pitch-preserving duration lock (no crop of source)."""
+    y=np.asarray(x,dtype=np.float32)
+    if not len(y) or not np.isfinite(y).all():raise ValueError("Invalid generated audio")
+    if original_seconds<=0:return y
+    target=max(1,int(round(original_seconds*rate)))
+    if len(y)==target:return y
+    import librosa
+    result=librosa.effects.time_stretch(y,rate=len(y)/target)
+    # Librosa rounds the synthesized target; only correct the rounding sample.
+    if abs(len(result)-target)>1:raise ValueError("Duration adjustment produced unexpected length")
+    return librosa.util.fix_length(result,size=target).astype(np.float32)

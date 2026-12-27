@@ -135,3 +135,60 @@ export function inputSampleCount(seconds:number){
  if(!Number.isFinite(seconds)||n<.35*RATE||n>30*RATE)throw Error('Choose audio from 0.35 to 30 seconds; no audio was truncated.')
  return n
 }
+
+// Interactive duration lock is bidirectional. WSOLA uses phase-compatible
+// overlap-add, scans the entire source and explicitly anchors its final frame.
+// Multiple moderate passes avoid an abrupt >2x time compression in one step.
+function stretchToSamples(x:Float32Array,rate:number,target:number){
+ if(target===x.length)return x
+ if(x.length<64||target<64)throw Error('Duration target too short to match safely')
+ const y=new Float32Array(target)
+ const frame=Math.min(x.length,target,Math.max(64,Math.round(rate*.04)))
+ const hop=Math.max(1,Math.floor(frame/2)),search=Math.max(2,Math.round(rate*.009))
+ const finalPos=target-frame,sourceEnd=x.length-frame
+ y.set(x.subarray(0,frame))
+ let previous=0
+ while(previous<finalPos){
+  const pos=Math.min(previous+hop,finalPos),overlap=Math.max(1,previous+frame-pos)
+  const predicted=Math.round(sourceEnd*pos/Math.max(1,finalPos))
+  let best=predicted
+  if(pos!==finalPos){
+   const lo=Math.max(0,predicted-search),hi=Math.min(sourceEnd,predicted+search)
+   let bestScore=-Infinity
+   for(let at=lo;at<=hi;at+=2){
+    let dot=0,a=0,b=0
+    for(let j=0;j<overlap;j+=4){const u=y[pos+j],v=x[at+j];dot+=u*v;a+=u*u;b+=v*v}
+    const score=dot/Math.sqrt(Math.max(1e-15,a*b))-.005*Math.abs(at-predicted)/search
+    if(score>bestScore){bestScore=score;best=at}
+   }
+  }else best=sourceEnd
+  for(let j=0;j<frame;j++){
+   const blend=j<overlap?j/overlap:1
+   y[pos+j]=y[pos+j]*(1-blend)+x[best+j]*blend
+  }
+  previous=pos
+ }
+ return y
+}
+export function matchDuration(x:Float32Array,rate:number,inputSeconds:number){
+ if(!Number.isFinite(inputSeconds)||inputSeconds<=0||!x.length)return x
+ const target=Math.round(inputSeconds*rate)
+ let y=x
+ // Keep each individual compression/expansion factor at most 1.6.
+ while(y.length>target*1.6)y=stretchToSamples(y,rate,Math.max(target,Math.round(y.length/1.6)))
+ while(y.length*1.6<target)y=stretchToSamples(y,rate,Math.min(target,Math.round(y.length*1.6)))
+ return stretchToSamples(y,rate,target)
+}
+export function durationMismatch(input:number,output:number){
+ if(input<3)return ''
+ if(output<input*.67)return 'Generated speech is substantially shorter than the input. Verify omitted words before generating.'
+ if(output>input*1.5)return 'Generated speech is substantially longer than the input. Verify repeated or extra words before generating.'
+ return ''
+}
+export function durationMatchWarning(input:number,output:number){
+ if(input<=0||output<=0||Math.abs(input-output)<.03)return ''
+ const factor=output/input
+ if(factor>1.15)return 'Duration matched without cutting the tail. Speech tempo is '+factor.toFixed(2)+'× faster; uncheck Keep original duration for natural pacing.'
+ if(factor<.85)return 'Duration matched without cutting audio. Speech tempo is slower; verify the transcript.'
+ return 'Duration matched with pitch-preserving tempo adjustment.'
+}

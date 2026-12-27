@@ -64,6 +64,22 @@ class TestCore(unittest.TestCase):
         self.assertAlmostEqual(crossings/4,180,delta=12)
         self.assertEqual(len(preserve_duration(tone,SR,1)),len(tone))
 
+    def test_bidirectional_duration_match(self):
+        from ml.audio import match_duration
+        sec=21.82
+        t=np.arange(round(SR*sec))/SR
+        signal=(.2*np.sin(2*np.pi*np.where(t>sec-.8,310,180)*t)).astype(np.float32)
+        matched=match_duration(signal,SR,8.69)
+        self.assertEqual(len(matched),round(8.69*SR))
+        self.assertTrue(np.isfinite(matched).all())
+        body=matched[SR:2*SR]
+        crossings=np.count_nonzero((body[:-1]<0)&(body[1:]>=0))
+        self.assertAlmostEqual(crossings,180,delta=20)
+        tail=matched[-round(.13*SR):]
+        crossings=np.count_nonzero((tail[:-1]<0)&(tail[1:]>=0))/.13
+        self.assertAlmostEqual(crossings,310,delta=45)
+        self.assertEqual(len(match_duration(signal[:SR*4],SR,8.69)),round(8.69*SR))
+
     def test_collection(self):
         with self.assertRaises(ValueError):
             store.register(False)
