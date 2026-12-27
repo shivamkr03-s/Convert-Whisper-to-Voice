@@ -31,5 +31,20 @@ The validation-selected epoch-3 checkpoint was evaluated once on the original 31
 | Gain normalization | 44.66% | 23.83% |
 | Residual Conformer epoch 3 | 40.38% | 20.78% |
 
-The residual result improves the original direct Conformer and both simple baselines on this synthetic partition. It does not establish real Hindi whisper accuracy or speaker identity preservation. Speaker and acoustic metrics remain to be collected before offering an additional local experimental model.
+The residual result improves the original direct Conformer and both simple baselines on this synthetic partition. It does not establish real Hindi whisper accuracy or speaker identity preservation. Speaker and acoustic metrics are reported in the subsequent three-model comparison below.
 Additional residual options are local-only and shown only after validated test improvement, with checkpoint-hash-matched finite WER, CER, and speaker similarity. Existing pilot checkpoints stay separate; real-whisper model gates remain false.
+
+
+## Three residual models: frozen synthetic held-out evaluation
+
+All three models trained for six actual CUDA epochs on the RTX 3050, on the same 97 training pairs with speaker-separated validation (32 pairs). Checkpoints were selected before held-out evaluation by WER then CER on ten fixed validation speakers. Each test uses 31 utterances from 13 unseen speakers, with the original manifest SHA256 above. Results are not real-whisper benchmarks.
+
+| Model | Selected epoch | Validation WER | Previous test WER | New test WER | New CER | Speaker cosine | MFCC DTW proxy (dB) | VDE | F0 RMSE (Hz) | RTF |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| CNN-BiLSTM residual | 6 | 30.41% | 153.44% | 44.18% | 26.27% | 0.323 | 37.33 | 0.753 | 128.06 | 0.066 |
+| Conformer residual | 3 | 32.43% | 114.25% | 40.38% | 20.78% | 0.320 | 44.05 | 0.758 | 121.04 | 0.071 |
+| Proposed residual | 3 | 33.11% | 125.42% | 42.04% | 23.52% | 0.321 | 43.87 | 0.766 | 132.46 | 0.133 |
+
+Raw pseudo-whisper WER was 46.79% and gain-only WER 44.66%. All three residual models reduce the synthetic test WER relative to their corresponding previous direct model. The Conformer achieved the lowest observed WER on this frozen benchmark; checkpoint selection itself used validation only. The modest speaker cosines, high voicing-decision error and pitch error indicate that the voice recovery is still weak. Do not present these numbers as percentage accuracy or original voice identity preservation. PESQ, STOI, and MOS were not measured and remain null.
+
+The private checkpoint provenance is represented by the selected epoch, dataset digest and checkpoint SHA256. The locally installed experimental options are separate from real-whisper options; no real model gate is enabled, no private checkpoint is included in Git, and Vercel is a browser-only ASR/TTS and DSP demo, not a GPU inference host. For reproduction, run the residual experiment with each architecture, select epoch on validation, then evaluate and complete acoustic metrics using the supplied scripts. A fresh real-whisper speaker-disjoint test set and human assessment are required for defensible real-world claims.

@@ -16,7 +16,7 @@ from pathlib import Path
 def main():
     p=argparse.ArgumentParser(__doc__)
     p.add_argument('--data',type=Path,required=True)
-    p.add_argument('--modes',nargs='+',choices=['baseline','conformer','proposed','regen'],default=['baseline','conformer','proposed'])
+    p.add_argument('--modes',nargs='+',choices=['baseline','conformer','proposed','baseline_residual','conformer_residual','proposed_residual','regen'],default=['baseline','conformer','proposed'])
     p.add_argument('--output',type=Path,required=True)
     args=p.parse_args()
     with tempfile.TemporaryDirectory(prefix='swarairesearch-') as tmp:
@@ -28,14 +28,17 @@ def main():
         rows=[r for r in read_rows(args.data,synthetic=True) if r['split']=='test']
         if not rows:raise RuntimeError('No held-out synthetic speech')
         raw=Path(rows[0]['whisper']).read_bytes()
+        with wave.open(io.BytesIO(raw)) as original:
+            original_duration=original.getnframes()/original.getframerate()
         results={}
         with TestClient(app) as client:
             available=client.get('/api/models').json()
             for mode in args.modes:
                 method=mode if mode=='regen' else mode+'_exp'
-                if mode!='regen':assert not available[mode],f'{mode}: synthetic model advertised as real'
+                real_mode=mode.removesuffix('_residual')
+                if mode!='regen':assert not available[real_mode],f'{mode}: synthetic model advertised as real'
                 assert available[method],f'{mode}: method not available'
-                request=client.post('/api/audio/convert',json={'audio':base64.b64encode(raw).decode(),'method':method,'denoise':True,'save':False})
+                request=client.post('/api/audio/convert',json={'audio':base64.b64encode(raw).decode(),'method':method,'denoise':True,'save':False,'keepDuration':True})
                 request.raise_for_status();key=request.json()['id']
                 deadline=time.monotonic()+300
                 while time.monotonic()<deadline:
@@ -48,7 +51,8 @@ def main():
                     assert w.getnchannels()==1 and w.getsampwidth()==2
                     rate=w.getframerate();n=w.getnframes();x=np.frombuffer(w.readframes(n),dtype='<i2')
                 assert n>0 and np.std(x)>0 and rate==job['rate']
-                results[mode]={'status':'pass','method':method,'rate':rate,'samples':n,'duration_seconds':n/rate,'seconds':job['seconds'],'output_sha256':hashlib.sha256(data).hexdigest(),'real_method_available':available[mode] if mode!='regen' else None}
+                assert n/rate+1/rate>=original_duration,f'{mode}: output shortened'
+                results[mode]={'status':'pass','method':method,'rate':rate,'samples':n,'duration_seconds':n/rate,'input_duration_seconds':original_duration,'seconds':job['seconds'],'output_sha256':hashlib.sha256(data).hexdigest(),'real_method_available':available[real_mode] if mode!='regen' else None}
                 if mode=='regen':
                     from jiwer import wer,cer
                     results[mode].update(input_transcript_WER=wer(rows[0]['transcript'].strip(),job['transcript']),input_transcript_CER=cer(rows[0]['transcript'].strip(),job['transcript']))
