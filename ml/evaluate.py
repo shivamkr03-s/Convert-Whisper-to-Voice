@@ -12,6 +12,7 @@ from ml.audio import SR, clean, decode, wav, harmonic
 from ml.features import ROOT,WEIGHTS,DEVICE,read_rows,align,speechbrain
 from ml.predict import predict,recognize,synthesize_direct
 from ml.models import Mapper
+from ml.private_paths import require_private_path,real_weights_path,real_results_path
 
 
 def measure(x,y):
@@ -47,6 +48,7 @@ def main():
     parser.add_argument('--synthetic',action='store_true')
     args=parser.parse_args()
     m=args.mode
+    if not args.synthetic:args.data=require_private_path(args.data)
     rows=[r for r in read_rows(args.data,synthetic=args.synthetic) if r['split']=='test']
     if not rows:
         raise ValueError('No held-out speakers')
@@ -54,7 +56,7 @@ def main():
     model=None
     checkpoint=None
     if m in ('baseline','conformer','proposed'):
-        checkpoint=ROOT/'results'/(m+'-synthetic')/'best.pt' if args.synthetic else WEIGHTS/(m+'.pt')
+        checkpoint=ROOT/'results'/(m+'-synthetic')/'best.pt' if args.synthetic else real_weights_path()/(m+'.pt')
         state=torch.load(checkpoint,weights_only=True,map_location='cpu')
         if bool(state.get('synthetic',False))!=args.synthetic or state.get('pilot',True):raise ValueError('Checkpoint provenance mismatch')
         if state['signature']!=hashlib.sha256((args.data/'metadata.csv').read_bytes()).hexdigest():
@@ -63,7 +65,7 @@ def main():
         if args.synthetic:
             model=Mapper(m,c).to(DEVICE).eval();model.load_state_dict(state['model'])
         del state
-    folder=ROOT/'results'/(m+'-synthetic' if args.synthetic else m)
+    folder=(ROOT/'results' if args.synthetic else real_results_path())/(m+'-synthetic' if args.synthetic else m)
     folder.mkdir(parents=True,exist_ok=True)
     if args.synthetic:
         with FileLock(str(folder/'eval.lock')):

@@ -11,6 +11,7 @@ from torch.utils.data import DataLoader
 from torch.utils.tensorboard import SummaryWriter
 from ml.features import ROOT,DEVICE,WEIGHTS,Pairs,collate,read_rows
 from ml.models import Mapper,loss
+from ml.private_paths import require_private_path,real_weights_path,real_results_path
 
 
 def epoch(model,loader,c,optimizer=None,scaler=None):
@@ -66,12 +67,13 @@ def main():
     random.seed(c['seed'])
     torch.manual_seed(c['seed'])
     np.random.seed(c['seed'])
+    if not args.synthetic:args.data=require_private_path(args.data)
     rows=read_rows(args.data,synthetic=args.synthetic)
     signature=hashlib.sha256((args.data/'metadata.csv').read_bytes()).hexdigest()
     train,val,test=[Pairs(rows,k,args.mode,c,args.data/'features') for k in ('train','validation','test')]
     if not train or (not args.pilot and (not val or not test)):
         raise ValueError('Export at least 3 speakers or use --pilot for a training-only check.')
-    folder=ROOT/'results'/(args.mode+('-synthetic' if args.synthetic else '-pilot' if args.pilot else ''))
+    folder=(ROOT/'results' if args.synthetic else real_results_path())/(args.mode+('-synthetic' if args.synthetic else '-pilot' if args.pilot else ''))
     folder.mkdir(exist_ok=True,parents=True)
     # A resumed synthetic run must never race the same mode or erase a valid run.
     if args.synthetic:
@@ -82,8 +84,9 @@ def main():
 
 
 def train_run(args,c,signature,train,val,test,folder):
-    WEIGHTS.mkdir(exist_ok=True,parents=True)
-    bestpath=folder/'best.pt' if args.pilot or args.synthetic else WEIGHTS/(args.mode+'.pt')
+    bestpath=folder/'best.pt' if args.pilot or args.synthetic else real_weights_path()/(args.mode+'.pt')
+    bestpath.parent.mkdir(exist_ok=True,parents=True)
+    if not args.synthetic and not args.resume and bestpath.exists():raise ValueError('Private checkpoint already exists; choose a fresh run or explicitly resume.')
     train_loader=DataLoader(train,batch_size=c['batch'],shuffle=True,collate_fn=partial(collate,limit=c['max_frames']))
     val_loader=DataLoader(val,batch_size=1,collate_fn=collate)
     model=Mapper(args.mode,c).to(DEVICE)

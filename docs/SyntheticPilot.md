@@ -39,7 +39,7 @@ foreach ($mode in 'whisper','gain','dsp','regen') {
 & $py -m scripts.check_research_inference --data $data --modes baseline conformer proposed regen --output results/api-smoke.json
 ```
 
-The synthetic train/evaluation jobs resume only matching data/config and use per-mode locks. Preserve best.pt and last.pt together. Do not copy synthetic weights into `models/baseline.pt`, `models/conformer.pt` or `models/proposed.pt`. Real methods require real consented pairs and checkpoint-bound real held-out evaluation. Source data, recordings, downloaded weights and checkpoints are excluded from GitHub.
+The synthetic train/evaluation jobs resume only matching data/config and use per-mode locks. Preserve best.pt and last.pt together. Do not copy synthetic weights into a private real-model activation folder. Real methods require real consented pairs and checkpoint-bound real held-out evaluation. Source data, recordings, downloaded weights and checkpoints are excluded from GitHub.
 
 ## Local demonstration
 

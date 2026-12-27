@@ -34,3 +34,31 @@ class IntakeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+def test_private_paths_block_source_and_sync(tmp_path,monkeypatch):
+    import pytest
+    from ml.private_paths import require_private_path,isolated_run_env
+    repo=tmp_path/'project'
+    with pytest.raises(ValueError):require_private_path(repo/'dataset',repo)
+    with pytest.raises(ValueError):require_private_path(tmp_path/'OneDrive - University'/'data',repo)
+    sync=tmp_path/'custom-sync';monkeypatch.setenv('OneDrive',str(sync))
+    with pytest.raises(ValueError):require_private_path(sync/'data',repo)
+    run=tmp_path/'non-synced'/'run001'
+    assert require_private_path(run,repo)==run.resolve()
+    env=isolated_run_env(run)
+    assert Path(env['SWAR_REAL_WEIGHTS'])==run.resolve()/'weights'
+    assert Path(env['SWAR_REAL_RESULTS'])==run.resolve()/'results'
+
+def test_real_model_activation_explicit(tmp_path,monkeypatch):
+    import hashlib,json
+    from backend import service
+    weights=tmp_path/'weights';weights.mkdir()
+    results=tmp_path/'results';(results/'baseline').mkdir(parents=True)
+    ck=weights/'baseline.pt';ck.write_bytes(b'fixture-only')
+    (results/'baseline'/'metrics.json').write_text(json.dumps({'Evaluation':'held-out-speakers','Data domain':'real-consented-pair','Utterances':20,'Speakers':1,'WER':.3,'CER':.2,'Speaker cosine':.5,'Checkpoint SHA256':hashlib.sha256(ck.read_bytes()).hexdigest()}))
+    monkeypatch.setenv('SWAR_REAL_WEIGHTS',str(weights))
+    monkeypatch.setenv('SWAR_REAL_RESULTS',str(results))
+    monkeypatch.delenv('SWAR_ENABLE_REAL_MODELS',raising=False)
+    assert not service.validated_checkpoint('baseline')
+    monkeypatch.setenv('SWAR_ENABLE_REAL_MODELS','1')
+    assert service.validated_checkpoint('baseline')

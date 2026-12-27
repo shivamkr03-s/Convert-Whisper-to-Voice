@@ -1,6 +1,7 @@
 """Import consented private browser pair exports. No network and no pickle."""
 import argparse, base64, csv, hashlib, io, json, re, wave
 from pathlib import Path
+from ml.private_paths import private_root,require_private_path
 
 def decode(value):
     data=base64.b64decode(value,validate=True)
@@ -12,9 +13,9 @@ def decode(value):
 def main():
     p=argparse.ArgumentParser()
     p.add_argument('exports',nargs='+',type=Path)
-    p.add_argument('--output',type=Path,default=Path('dataset/private-pairs'))
+    p.add_argument('--output',type=Path,default=None)
     args=p.parse_args()
-    out=args.output.resolve()
+    out=require_private_path(args.output or (private_root()/'manual-pairs'))
     if (out/'metadata.csv').exists(): raise ValueError('Choose a fresh output directory; do not overwrite the previous dataset')
     rows=[]; seen=set(); digests=set(); samples=[]
     for file in args.exports:

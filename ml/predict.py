@@ -7,6 +7,7 @@ import torch
 from ml.audio import decode,clean,wav
 from ml.features import inputs,DEVICE,WEIGHTS,RATE,speechbrain,ROOT
 from ml.models import Mapper
+from ml.private_paths import real_weights_path
 
 
 @lru_cache(maxsize=1)
@@ -87,7 +88,7 @@ def tts(language="hi"):
 
 @lru_cache(maxsize=1)
 def load(mode,mtime):
-    checkpoint=torch.load(WEIGHTS/(mode+'.pt'),map_location='cpu',weights_only=True)
+    checkpoint=torch.load(real_weights_path()/(mode+'.pt'),map_location='cpu',weights_only=True)
     if checkpoint['mode']!=mode or checkpoint.get('pilot',True) or checkpoint.get('synthetic',False) or checkpoint['epoch']<1:
         raise ValueError('Install a trained, validation-selected checkpoint')
     c=checkpoint['config']
@@ -186,7 +187,7 @@ def predict(x,mode):
         return synthesize_direct(x,mode,model,c)
     if mode not in ('baseline','conformer','proposed'):
         raise ValueError('Unknown model')
-    model,c=load(mode,(WEIGHTS/(mode+'.pt')).stat().st_mtime_ns)
+    model,c=load(mode,(real_weights_path()/(mode+'.pt')).stat().st_mtime_ns)
     return synthesize_direct(x,mode,model,c)
 
 @torch.no_grad()

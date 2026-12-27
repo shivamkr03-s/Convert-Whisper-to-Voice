@@ -10,6 +10,7 @@ import secrets
 from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
 from pathlib import Path
+from ml.private_paths import real_weights_path,real_results_path
 
 from backend import store
 from ml.audio import SR, wav, decode, clean, analyze, harmonic, match_duration
@@ -31,8 +32,9 @@ def checkpoint_digest(path, mtime, size):
 
 
 def validated_checkpoint(mode):
-    checkpoint=MODELS/f'{mode}.pt'
-    report=RESULTS/mode/'metrics.json'
+    if os.getenv('SWAR_ENABLE_REAL_MODELS')!='1':return False
+    checkpoint=real_weights_path()/f'{mode}.pt'
+    report=real_results_path()/mode/'metrics.json'
     if not checkpoint.is_file() or not report.is_file():
         return False
     try:
@@ -200,7 +202,7 @@ def dispatch(verb,path,q,d):
             if path not in ('model/metrics','model/training-history'):
                 raise KeyError()
             result={m:json.loads(f.read_text()) for m in (*DIRECT,'regen','dsp','gain','whisper')
-                    if (f:=RESULTS/m/(path.split('/')[1]+'.json')).is_file()}
+                    if validated_checkpoint(m) and (f:=real_results_path()/m/(path.split('/')[1]+'.json')).is_file()}
             result.update({m+'_exp':json.loads(f.read_text()) for m in DIRECT
                           if (f:=RESULTS/(m+'-synthetic')/(path.split('/')[1]+'.json')).is_file()})
             result.update({m+'_residual_exp':json.loads(f.read_text()) for m in DIRECT

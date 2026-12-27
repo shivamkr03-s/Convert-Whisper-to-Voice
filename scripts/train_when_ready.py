@@ -1,14 +1,13 @@
-"""Private auto-training intake. Explicitly drop consented Dataset Studio JSON exports into dataset/inbox.
+"""Private auto-training intake. Explicitly drop consented exports into the private local research inbox.
 Nothing is uploaded; training starts only once CUDA and real speaker-disjoint records are ready.
 """
 import argparse, csv, hashlib, json, subprocess, sys, time
 from collections import Counter
 from pathlib import Path
 from scripts.train_all import validate
+from ml.private_paths import private_root,require_private_path,isolated_run_env
 
 ROOT = Path(__file__).resolve().parents[1]
-INBOX = ROOT / "dataset" / "inbox"
-RUNS = ROOT / "dataset" / "private-runs"
 MODELS = ROOT / "models"
 MODES = ("baseline", "conformer", "proposed")
 REQUIRED_COMPONENTS = ("asr", "tts", "wavlm", "ecapa", "hifigan")
@@ -35,9 +34,6 @@ def ready_for_research(counts, min_pairs):
     return len(counts) >= 3 and min(counts.values(), default=0) >= min_pairs
 
 def cuda_ready():
-    log = ROOT / "results" / "cuda-setup.log"
-    if not log.is_file() or "CUDA_ENVIRONMENT_VERIFIED" not in log.read_text(errors="replace"):
-        return False
     if not all((MODELS / x / ".ready").is_file() for x in REQUIRED_COMPONENTS):
         return False
     return subprocess.run([sys.executable, "-c", "import torch; assert torch.cuda.is_available()"], cwd=ROOT).returncode == 0
@@ -49,33 +45,38 @@ def dataset_digest(files):
             d.update(hashlib.file_digest(f, "sha256").digest())
     return d.hexdigest()[:16]
 
-def run(files):
-    # Do not overwrite previously trained weights or a previous run.
-    if any((MODELS / (m + ".pt")).exists() for m in MODES):
-        raise ValueError("Direct neural weights already exist; review or explicitly resume that run first")
-    out = RUNS / dataset_digest(files)
-    if out.exists():
-        raise ValueError("A run for this export already exists; review its log before re-running")
-    subprocess.run([sys.executable, "-m", "scripts.import_browser_pairs", *map(str, files), "--output", str(out)], cwd=ROOT, check=True)
-    validate(out.resolve(), False)
-    subprocess.run([sys.executable, "-m", "scripts.train_all", "--data", str(out)], cwd=ROOT, check=True)
-    print("All three research training and evaluation commands completed. Review held-out results before deployment.", flush=True)
+def run(files, root):
+    # The opt-in inbox and every derived recording, feature cache, checkpoint,
+    # training log and metric must stay outside the synced source repository.
+    root=require_private_path(root)
+    out=root/'runs'/dataset_digest(files)
+    out.mkdir(parents=True,exist_ok=False)
+    pairs=out/'pairs'
+    env=isolated_run_env(out)
+    subprocess.run([sys.executable,"-m","scripts.import_browser_pairs",*map(str,files),"--output",str(pairs)],cwd=ROOT,env=env,check=True)
+    validate(pairs.resolve(),False)
+    subprocess.run([sys.executable,"-m","scripts.train_all","--data",str(pairs)],cwd=ROOT,env=env,check=True)
+    print("Private training and evaluation completed. Review held-out results before activation.",flush=True)
+
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--watch-hours", type=float, default=8)
     p.add_argument("--min-pairs", type=int, default=20)
     p.add_argument("--check-only", action="store_true")
+    p.add_argument("--private-root", type=Path, default=None)
     args = p.parse_args()
     if not (0 < args.watch_hours <= 24 and args.min_pairs >= 1):
         p.error("watch-hours must be in (0,24] and min-pairs positive")
+    root=require_private_path(args.private_root) if args.private_root else private_root()
+    inbox=root/"inbox"
     if not args.check_only:
-        INBOX.mkdir(parents=True, exist_ok=True)
+        inbox.mkdir(parents=True, exist_ok=True)
     deadline = time.monotonic() + args.watch_hours * 3600
     last = None
     previous_snapshot = None
     while True:
-        files = sorted(INBOX.glob("SwarAI-private-paired-recordings*.json"))
+        files = sorted(inbox.glob("SwarAI-private-paired-recordings*.json"))
         snapshot = [(str(x), x.stat().st_size, x.stat().st_mtime_ns) for x in files]
         try:
             counts = inspect_exports(files)
@@ -95,7 +96,7 @@ def main():
         if args.check_only:
             return
         if ready and gpu and snapshot == previous_snapshot:
-            run(files)
+            run(files,root)
             return
         if time.monotonic() >= deadline:
             print("Auto-training intake ended without starting training; preserve the export and rerun when ready.", flush=True)
