@@ -3,6 +3,8 @@
 
 From Whispers to Words · academic research prototype
 
+**Private mobile GPU companion:** [Setup and verified phone-size test](docs/MobileGPUCompanion.md). Optional private TLS connection to your laptop; no public GPU endpoint.
+
 **Independent real-recording tone check:** [External English whisper benchmark](docs/ExternalRealWhisperBenchmark.md). The small genuine-English test did not establish speaker preservation; real Hindi paired data remain unavailable.
 
 **Latest GPU residual pilot:** [public hash-verified checkpoints](research_checkpoints/README.md), [benchmark comparison](docs/ResearchResults.html), [real-data validation plan](docs/RealDataProtocol.md). These are synthetic-only local research methods; Vercel has no GPU inference service.

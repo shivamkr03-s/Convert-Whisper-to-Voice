@@ -15,3 +15,4 @@ tensorboard>=2.18,<3
 jiwer==3.1.0
 pytest>=8,<9
 httpx==0.28.1
+requests>=2.32,<3
