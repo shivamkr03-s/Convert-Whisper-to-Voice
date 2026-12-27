@@ -1,30 +1,27 @@
-import {recognizeSpeech,conditionHindiWhisper,splitText,joinSpeechParts,spokenDigits} from './speech-quality'
+import {verifiedBytes} from './verified-weights'
+import {recognizeSpeech,conditionHindiWhisper,splitText,joinSpeechParts} from './speech-quality'
 // A single resident model worker is reused for repeated same-stage conversions.
 const RUNTIME='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/transformers.min.js'
 const WHISPER_RUNTIME='/vendor/whisper-wasm/index.es.js'
 const WHISPER_MODEL='https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base-q5_1.bin'
-const HINDI_FULL_MODEL='https://huggingface.co/khidrew/whisper-base-hindi-ggml/resolve/3f9a634b0f5ff626620c48034f9201084660d440/ggml-base-hi.bin'
 // Quantized form of the same Collabora Hindi base (CC BY 4.0).
 const HINDI_FAST_MODEL='https://huggingface.co/winshades/whisper-base-hindi-ggml/resolve/fa99016baaa7d1f2ad01885d98d693c49dea4b69/ggml-whisper-base-hindi-q8_0.bin'
 const HINDI_FAST_BYTES=81768602
 const HINDI_FAST_SHA='9b33b6720f0a5ee7e979ecc63765e995ef932d9c24d259639aca32b7f005d955'
 // Optional Hindi fine-tune of Whisper Small. Load only after explicit selection.
 const HINDI_SMALL_MODEL='https://huggingface.co/Manish881/voicyos-whisper-hindi-small-ggml/resolve/f476c92dde59ab1acf6eaa2d8df2d337c506abb5/ggml-hindi-small-q5_1.bin'
-async function loadHindi(manager:any,send:(stage:string)=>void,small:boolean){
- const url=small?HINDI_SMALL_MODEL:HINDI_FAST_MODEL
- const bytes=small?190085487:HINDI_FAST_BYTES
- const expected=small?'6813fed7ffa6c3fa14490c1f1788d2d8b6e3b7badf59a2f75fb4c5c21cf00f3f':HINDI_FAST_SHA
- const label=small?'Hindi Small':'compact Hindi',size=Math.round(bytes/1048576)
- async function valid(model:Uint8Array){
+async function loadRecognizer(manager:any,send:(stage:string)=>void,small:boolean,english:boolean){
+ const url=english?WHISPER_MODEL:small?HINDI_SMALL_MODEL:HINDI_FAST_MODEL
+ const bytes=english?59707625:small?190085487:HINDI_FAST_BYTES
+ const expected=english?'422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898':small?'6813fed7ffa6c3fa14490c1f1788d2d8b6e3b7badf59a2f75fb4c5c21cf00f3f':HINDI_FAST_SHA
+ const label=english?'English':small?'Hindi Small':'compact Hindi',size=Math.round(bytes/1048576)
+ async function valid(model:Uint8Array,digest=expected){
   const hash=await crypto.subtle.digest('SHA-256',model as Uint8Array<ArrayBuffer>)
-  return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')===expected
+  return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')===digest
  }
- const cached=await manager.getCachedModelByUrl(url)
+ send('Checking recognizer cache')
+ const cached=await manager.getCachedModelByUrl(url).catch(()=>undefined)
  if(cached?.length===bytes&&await valid(cached)){send('Using cached '+label+' recognizer');return cached}
- if(!small){
-  const full=await manager.getCachedModelByUrl(HINDI_FULL_MODEL)
-  if(full?.length>100000000){send('Using previously cached Hindi recognizer');return full}
- }
  send('Downloading '+label+' recognizer ('+size+' MiB, first use)')
  const response=await fetch(url)
  if(!response.ok||!response.body)throw Error('Recognizer download failed: '+response.status)
@@ -42,7 +39,7 @@ async function loadHindi(manager:any,send:(stage:string)=>void,small:boolean){
  if(offset!==model.length)throw Error('Recognizer download incomplete; retry on a stable connection')
  send('Verifying '+label+' recognizer')
  if(!await valid(model))throw Error('Recognizer integrity check failed')
- try{await manager.saveModelToCacheByUrl(url,model)}catch{send('Model loaded; browser cache unavailable. This session can still use it.')}
+ try{await manager.saveModelToCacheByUrl(url,model);send(label+' recognizer ready · cache write requested')}catch{send('Model loaded; browser cache unavailable. This session can still use it.')}
  return model
 }
 const models={
@@ -68,7 +65,7 @@ scope.onmessage=async({data}:MessageEvent)=>{
     service=new WhisperWasmService({logLevel:0})
     if(!await service.checkWasmSupport())throw Error('Browser WebAssembly not supported')
     const manager=new ModelManager({logLevel:0})
-    const model=lang==='hi'?await loadHindi(manager,send,small):await manager.loadModelByUrl(WHISPER_MODEL,(p:number)=>send('Downloading speech recognizer '+Math.round(p)+'%'))
+    const model=await loadRecognizer(manager,send,small,lang==='en')
     send(small?'Initializing Whisper Small':'Initializing Whisper base');await service.initModel(model)
     readyASR=service;readyASRLanguage=asrKey
    }else send('Using already prepared recognizer')
@@ -83,24 +80,44 @@ scope.onmessage=async({data}:MessageEvent)=>{
   }
   const lib=await import(/* @vite-ignore */ RUNTIME)
   lib.env.allowLocalModels=false
-  lib.env.useBrowserCache=true
+  lib.env.useBrowserCache=false
   lib.env.backends.onnx.wasm.numThreads=1
   lib.env.backends.onnx.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/'
   const key:keyof typeof models=data.language==='en'?'en':'hi'
   const [repo,revision]=models[key]
   let pipe=readyVoiceLanguage===key?readyVoice:undefined
   if(!pipe){
+   // Use only the verified bytes, even on a cache hit. Do not let the
+   // runtime perform a second, unverified download if its cache misses.
+   const url='https://huggingface.co/'+repo+'/resolve/'+revision+'/onnx/model_quantized.onnx'
+   const spec=key==='hi'
+    ?{bytes:38368171,sha:'ac30287f8b50c9eecb3959cea623ebc4b82bff4dcbb9b63eebc100034be065d8'}
+    :{bytes:38361643,sha:'13cf610a20d9bec7d8948801ab073a65d85bf65b793927e3243f6fbf367cd0a5'}
+   const cache=await self.caches?.open('transformers-cache').catch(()=>undefined)
+   let bytes:Uint8Array<ArrayBuffer>|undefined=await verifiedBytes(url,spec,cache,send)
+   lib.env.useCustomCache=true
+   lib.env.customCache={
+    match:async (path:string)=>{
+     if(path===url&&bytes)return new Response(bytes,{headers:{'Content-Length':String(bytes.length)}})
+     if(!path.startsWith('https://'))return undefined
+     if(path.endsWith('.onnx'))return new Response(null,{status:400})
+     return cache?.match(path).catch(()=>undefined)
+    },
+    put:async (path:string,res:Response)=>{if(!path.endsWith('.onnx'))await cache?.put(path,res).catch(()=>{})}
+   }
+   send('Initializing verified neural voice')
    pipe=await lib.pipeline('text-to-speech',repo,{revision,device:'wasm',dtype:'q8',progress_callback:(p:any)=>{
     if(p.status==='progress')send('Loading neural voice file '+Math.round(p.progress||0)+'%')
     else if(p.status==='initiate')send('Loading voice model')
    }})
+   bytes=undefined;lib.env.customCache=null
    readyVoice=pipe;readyVoiceLanguage=key
   }else send('Using already prepared neural voice')
   if(data.task==='prepare-voice'){scope.postMessage({done:true,prepared:true});return}
   const texts:string[]=Array.isArray(data.texts)?data.texts:[data.text],audioParts:Float32Array[]=[]
   let rate=0
   for(let j=0;j<texts.length;j++){
-   const chunks=splitText(spokenDigits(texts[j],key)),parts:Float32Array[]=[]
+   const chunks=splitText(texts[j]),parts:Float32Array[]=[]
    for(let i=0;i<chunks.length;i++){
     send('Synthesizing '+(key==='hi'?'Hindi':'English')+' speech · run '+(j+1)+' of '+texts.length+', part '+(i+1)+' of '+chunks.length)
     const result=await pipe(chunks[i])

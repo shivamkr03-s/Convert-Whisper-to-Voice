@@ -29,14 +29,17 @@ def normalize_chunk(x):
     gain=min(24,.92/max(float(abs(y).max()),1e-9),.09/max(float(np.sqrt(np.mean(y*y))),1e-9))
     return (y*gain).astype(np.float32)
 
-def condition_hindi_whisper(x):
+def condition_hindi_whisper(x,*,cuda=False):
     """Validation-selected gentle low-frequency tilt for Hindi ASR (not audio output)."""
     from scipy.signal import butter,sosfilt
     raw=np.asarray(x,dtype=np.float32)
     if raw.ndim!=1 or not raw.size or not np.isfinite(raw).all():
         raise ValueError("Expected finite mono audio")
-    low=sosfilt(butter(1,1200,fs=SR,output='sos'),raw)
-    return normalize_chunk((raw+.7*low).astype(np.float32))
+    # The two decoders have different validation results. Leave the CPU
+    # preset alone, and filter only the recognition copy.
+    cutoff,gain=(600,2.0) if cuda else (1200,.7)
+    low=sosfilt(butter(1,cutoff,fs=SR,output='sos'),raw)
+    return normalize_chunk((raw+gain*low).astype(np.float32))
 
 
 def text_runs(text, preferred='hi'):
@@ -69,7 +72,7 @@ def validate_text(text):
     if not text.strip():raise ValueError('Enter or review the transcript first.')
     if any(unicodedata.category(c)[0] in 'LM' and not(c.isascii() or '\u0900'<=c<='\u097f') for c in text):
         raise ValueError('Unsupported script detected. Review in Devanagari Hindi or English before generating.')
-    if not re.search(r'[A-Za-z\u0900-\u097f]',text):
+    if not re.search(r'[A-Za-z0-9\u0900-\u097f]',text):
         raise ValueError('No supported spoken text. Review the transcript.')
 
 
@@ -102,3 +105,17 @@ def join_speech_parts(parts,rate):
             y[:n]*=window;y[-n:]*=window[::-1]
         processed.append(y)
     return np.concatenate([a for i,v in enumerate(processed) for a in ((np.zeros(round(rate*.055),np.float32),v) if i else (v,))])
+
+
+def for_voice(text,lang):
+    # Expand the synthesis copy only
+    text=unicodedata.normalize('NFC',text).replace('\u200c','').replace('\u200d','')
+    text=re.sub(r'\b[A-Z]{2,8}\b',lambda m:' '.join(m[0]),spoken_digits(text,lang),flags=re.ASCII)
+    letters=re.sub(r'''[\s.!?,'"“”‘’():;…\u0964\u0965–—-]''','',text)
+    unsupported=(r'[^\u0901-\u0903\u0905-\u090a\u090f-\u0911\u0913-\u0918\u091a-\u0928\u092a-\u0930\u0932\u0935-\u0939\u093c\u093e-\u0943\u0945\u0947-\u0949\u094b-\u094d]'
+                 if lang=='hi' else r'[^A-Za-z]')
+    if not re.search(r'[A-Za-z\u0905-\u0939]',letters) or re.search(unsupported,letters):
+        raise ValueError('Some characters have no voice token. Spell out symbols or unsupported letters.')
+    if any(len(w)>140 for w in text.split()):
+        raise ValueError('Separate words with spaces before generating.')
+    return text

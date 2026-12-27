@@ -148,3 +148,8 @@ body.light .hero h1 span{background:linear-gradient(95deg,#594be0,#176f90);backg
  nav:has(>button:nth-child(3):last-child){display:grid;grid-template-columns:repeat(3,1fr)}
  nav:has(>button:nth-child(3):last-child) button{font-size:12px;justify-content:center;gap:5px;padding:5px 3px;flex-direction:column}
 }
+
+.review-card textarea,.review-card p,.progress-panel strong,.progress-panel p,.out strong,.alert-box{overflow-wrap:anywhere;max-width:100%}
+.review-card textarea{font-size:17px;line-height:1.65}
+.progress-panel .row{flex-wrap:wrap}
+@media(max-width:480px){.review-card .btn,.convert-action{min-height:46px;width:100%}.review-card .row{flex-wrap:wrap}}

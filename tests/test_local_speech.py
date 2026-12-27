@@ -55,7 +55,9 @@ def test_local_recognizer_review_and_cuda_fallback(monkeypatch):
     monkeypatch.setattr(predict,'_gpu_asr_failed',False)
     class Model:
         def transcribe(self, samples, **kwargs):
-            assert kwargs['beam_size']==8 and kwargs['without_timestamps'] is True
+            assert kwargs['beam_size']==5 and kwargs['without_timestamps'] is True
+            from ml.speech_quality import condition_hindi_whisper
+            np.testing.assert_allclose(samples,condition_hindi_whisper(x,cuda=True))
             assert len(samples)==SR and np.isfinite(samples).all()
             return [SimpleNamespace(text="hello world",avg_logprob=-2,no_speech_prob=.1)],None
     monkeypatch.setattr(predict,'interactive_gpu_asr',lambda:Model())
@@ -102,3 +104,21 @@ def test_cpu_retries_only_if_needed(monkeypatch):
     text,warning=predict.recognize_interactive(x[:SR])
     assert text=='कल घर जाना है' and 'second pass' in warning
     assert text_runs('नमस्ते world।')==[('hi','नमस्ते'),('en','world।')]
+
+
+def test_reviewed_voice_symbols_and_digits():
+    from ml.speech_quality import for_voice
+    assert for_voice('AI 57','en') == 'A I five seven'
+    assert for_voice('ख़रीदना ५','hi') == 'ख़रीदना पाँच'
+    validate_text('567')
+    with pytest.raises(ValueError):for_voice('मूल्य ₹','hi')
+    with pytest.raises(ValueError):for_voice('a'*141,'en')
+
+
+def test_asr_copy_preserves_endpoints():
+    from ml.speech_quality import condition_hindi_whisper
+    source=np.zeros(32000,dtype=np.float32)
+    source[-1]=.05
+    conditioned=condition_hindi_whisper(source,cuda=True)
+    assert len(conditioned)==len(source) and abs(conditioned[-1])>.01
+    assert source[-1]==np.float32(.05) and np.count_nonzero(source)==1
