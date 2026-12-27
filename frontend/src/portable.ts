@@ -12,7 +12,7 @@ export function local(path:string,body:any,verb:string){
  if(path==='audio/convert'&&body.method==='regen'&&browserNeural){
  const job:any={stage:'Preparing neural conversion'}
  pending=job
- void import('./neural').then(m=>m.regenerate(body.audio,body.language==='en'?'en':'hi',body.transcript,(s:string)=>{job.stage=s},(s:string)=>{job.transcript=s})).then(r=>Object.assign(job,r)).catch(e=>Object.assign(job,{stage:'Error',error:String(e)+' (Check internet access and try again; no DSP fallback was used.)'}))
+ void import('./neural').then(m=>m.regenerate(body.audio,body.language==='en'?'en':'hi',body.transcript,(s:string)=>{job.stage=s},(s:string)=>{job.transcript=s},body.careful!==false,!!body.reviewOnly,body.keepDuration!==false)).then(r=>Object.assign(job,r)).catch(e=>Object.assign(job,{stage:'Error',error:String(e)+' (Check internet access and try again; no DSP fallback was used.)'}))
  return {id:'portable'}
  }
  if(path!=='audio/convert'||body.method!=='dsp')throw Error('Start the local server for this format or feature.')

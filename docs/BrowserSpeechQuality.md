@@ -1,0 +1,7 @@
+# Browser speech completeness and timing
+- Default pause-aware decoding divides recordings only at sustained quiet intervals and processes the full original sample range, in order. Gain/DC normalization is applied separately without removing quiet syllables.
+- The existing compact Hindi recognizer remains cached; choose Fast (whole clip) if speed is more important. A recognizer is not guaranteed to transcribe real whispers accurately. Missing chunks stop conversion for explicit text review.
+- "Transcribe only" lets the user review or correct text before neural synthesis. Synthesis uses complete, bounded text chunks and concatenates their waveforms; text is not silently truncated.
+- "Keep original duration" is on by default. An unusually short automatic result prompts transcript review rather than stretching missing speech. After review, shorter synthesized speech is pitch-preservingly slowed to the input duration using waveform-similarity overlap-add. Longer speech is never cut. This does not restore words that the recognizer failed to identify. Very large duration adjustments can sound slower or less natural.
+- The Output badge separates actual audio length from conversion processing time.
+- Regression checks: `node scripts/check_speech_quality.mjs`, `node scripts/check_web.mjs`, `node scripts/check_portable.mjs`; TypeScript and hosted build pass. No private recordings or transcripts are part of these tests or the repository.

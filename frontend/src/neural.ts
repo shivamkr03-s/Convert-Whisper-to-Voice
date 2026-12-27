@@ -1,3 +1,4 @@
+import {durationWarning,preserveDuration} from './speech-quality'
 type Progress=(stage:string)=>void
 export function decodeWav(base64:string){
  const b=Uint8Array.from(atob(base64),c=>c.charCodeAt(0)),d=new DataView(b.buffer)
@@ -36,21 +37,29 @@ function execute(data:any,progress:Progress,transfer:Transferable[]=[]):Promise<
   worker.postMessage(data,transfer)
  })
 }
-export async function regenerate(audio:string|undefined,language:'hi'|'en',corrected:string|undefined,progress:Progress,onTranscript?:(text:string)=>void){
+export async function regenerate(audio:string|undefined,language:'hi'|'en',corrected:string|undefined,progress:Progress,onTranscript?:(text:string)=>void,careful=true,reviewOnly=false,keepDuration=true){
  const start=performance.now()
- let transcript=corrected?.trim()||''
+ let transcript=corrected?.trim()||'',warning='',inputSeconds=audio?(atob(audio).length-44)/32000:0
  if(!transcript){
   if(!audio)throw Error('Record or upload a whisper first.')
   const samples=decodeWav(audio)
   progress('Loading speech recognizer (first use downloads model)')
-  const result=await execute({task:'asr',samples,language},progress,[samples.buffer])
+  const result=await execute({task:'asr',samples,language,careful},progress,[samples.buffer])
   transcript=String(result.text||'').trim()
   if(!transcript)throw Error('No speech recognized. Try a clearer whisper.')
+  if(result.missing?.length)warning='No words recognized in part(s): '+result.missing.join(', ')+'. Review the text before generating voice.'
  }
  if(transcript.length>500)throw Error('Limit the transcript to 500 characters.')
  onTranscript?.(transcript)
+ if(reviewOnly||warning)return {stage:'Done',transcript,warning,seconds:(performance.now()-start)/1000}
  if(language==='hi'&&(!/[\u0900-\u097f]/u.test(transcript)||/[\u0600-\u06ff]/u.test(transcript)))throw Error('Recognition produced text in an unsupported script. Edit the transcript in Devanagari and select Generate from transcript.')
  progress('Loading neural voice (first use downloads model)')
  const result=await execute({task:'tts',text:transcript,language},progress)
- return {stage:'Done',output:encodeWav(result.audio,result.rate),rate:result.rate,seconds:(performance.now()-start)/1000,transcript}
+ const rawSeconds=result.audio.length/result.rate
+ const short=durationWarning(inputSeconds,rawSeconds)
+ // A substantial difference may be omitted words: do not hide it by stretching.
+ if(short&&!corrected&&keepDuration)return {stage:'Done',transcript,warning:short+' Use Generate from transcript after reviewing.',seconds:(performance.now()-start)/1000}
+ const audioOut=keepDuration?preserveDuration(result.audio,result.rate,inputSeconds):result.audio
+ const paceNote=keepDuration&&audioOut.length>result.audio.length&&inputSeconds/rawSeconds>1.5?'Duration matched to your input; speaking pace is slowed. Verify the full transcript.':''
+ return {stage:'Done',output:encodeWav(audioOut,result.rate),rate:result.rate,seconds:(performance.now()-start)/1000,transcript,warning:paceNote||(!keepDuration?short:'')}
 }

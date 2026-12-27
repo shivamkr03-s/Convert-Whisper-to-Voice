@@ -1,3 +1,4 @@
+import {planSpeechChunks,normalizeChunk,splitText,joinAudio,RATE} from './speech-quality'
 // Dedicated one-shot workers release model memory between stages.
 const RUNTIME='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/transformers.min.js'
 const WHISPER_RUNTIME='/vendor/whisper-wasm/index.es.js'
@@ -52,9 +53,17 @@ scope.onmessage=async({data}:MessageEvent)=>{
    const model=data.language==='hi'?await loadHindi(manager,send):await manager.loadModelByUrl(WHISPER_MODEL,(p:number)=>send('Downloading speech recognizer '+Math.round(p)+'%'))
    send('Initializing Whisper base')
    await service.initModel(model)
-   send('Recognizing '+(data.language==='en'?'English':'Hindi')+' speech')
-   const result=await service.transcribe(data.samples,undefined,{language:data.language==='en'?'en':'hi',translate:false,threads:2})
-   scope.postMessage({done:true,text:result.segments.map((s:any)=>s.text).join(' ').trim()})
+   const spans=planSpeechChunks(data.samples,data.careful!==false),parts:string[]=[],missing:string[]=[]
+   for(let i=0;i<spans.length;i++){
+    const {start,end}=spans[i]
+    send('Recognizing '+(data.language==='en'?'English':'Hindi')+' speech · part '+(i+1)+' of '+spans.length)
+    const samples=normalizeChunk(data.samples.subarray(start,end))
+    const result=await service.transcribe(samples,undefined,{language:data.language==='en'?'en':'hi',translate:false,threads:2})
+    const text=result.segments.map((s:any)=>s.text).join(' ').trim()
+    if(text)parts.push(text)
+    else missing.push((start/RATE).toFixed(1)+'–'+(end/RATE).toFixed(1)+' s')
+   }
+   scope.postMessage({done:true,text:parts.join(' ').trim(),missing,parts:spans.length})
    return
   }
   const lib=await import(/* @vite-ignore */ RUNTIME)
@@ -68,9 +77,16 @@ scope.onmessage=async({data}:MessageEvent)=>{
    if(p.status==='progress')send('Downloading voice model '+Math.round(p.progress||0)+'%')
    else if(p.status==='initiate')send('Loading voice model')
   }})
-  send('Synthesizing clear speech')
-  const result=await pipe(data.text)
-  const audio=new Float32Array(result.audio)
-  scope.postMessage({done:true,audio,rate:result.sampling_rate},[audio.buffer])
+  const chunks=splitText(data.text),parts:Float32Array[]=[]
+  let rate=0
+  for(let i=0;i<chunks.length;i++){
+   send('Synthesizing clear speech · part '+(i+1)+' of '+chunks.length)
+   const result=await pipe(chunks[i])
+   if(!result.audio?.length)throw Error('Voice model produced an empty part')
+   if(rate&&rate!==result.sampling_rate)throw Error('Voice model sample rate changed')
+   rate=result.sampling_rate;parts.push(new Float32Array(result.audio))
+  }
+  const audio=joinAudio(parts,rate)
+  scope.postMessage({done:true,audio,rate},[audio.buffer])
  }catch(e){scope.postMessage({error:phase+': '+String(e)})}
 }

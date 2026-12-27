@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict'
+import {planSpeechChunks,normalizeChunk,splitText,joinAudio,durationWarning,preserveDuration,RATE} from '../frontend/src/speech-quality.ts'
+const x=new Float32Array(9*RATE)
+for(const [start,end,gain] of [[.2,2.7,.03],[3.15,5.8,.07],[6.35,8.6,.025]]){
+ for(let i=Math.round(start*RATE);i<end*RATE;i++)x[i]=gain*Math.sin(i*.137)*(0.6+.4*Math.sin(i*.007))
+}
+const spans=planSpeechChunks(x)
+assert.equal(spans.length,3)
+assert.equal(spans[0].start,0);assert.equal(spans.at(-1).end,x.length)
+for(let i=1;i<spans.length;i++)assert.equal(spans[i].start,spans[i-1].end)
+assert.equal(planSpeechChunks(x,false).length,1)
+const continuous=Float32Array.from({length:9*RATE},(_,i)=>Math.sin(i*.21)*.02)
+assert.equal(planSpeechChunks(continuous).length,1)
+const normalized=normalizeChunk(x)
+assert.equal(normalized.length,x.length)
+assert.ok(normalized.every(v=>Number.isFinite(v)&&Math.abs(v)<=1))
+const phrase='नमस्ते मेरा नाम शिवम है। आज मौसम बहुत अच्छा है और मैं हिंदी में बोल रहा हूँ। '
+const text=(phrase.repeat(5)).trim()
+const chunks=splitText(text)
+assert.ok(chunks.length>1);assert.equal(chunks.join(' '),text.replace(/\s+/gu,' '))
+assert.ok(chunks.every(s=>s.length<=140))
+assert.equal(joinAudio([new Float32Array(16000).fill(.1),new Float32Array(8000).fill(.2)],16000).length,26240)
+assert.ok(durationWarning(8.69,4.19))
+assert.equal(durationWarning(8.69,7),'')
+const source=Float32Array.from({length:Math.round(4.19*RATE)},(_,i)=>.3*Math.sin(2*Math.PI*180*i/RATE))
+const stretched=preserveDuration(source,RATE,8.69)
+assert.equal(stretched.length,Math.round(8.69*RATE))
+assert.ok(stretched.every(v=>Number.isFinite(v)&&Math.abs(v)<1))
+let crossings=0
+for(let i=1;i<stretched.length;i++)if(stretched[i-1]<0&&stretched[i]>=0)crossings++
+assert.ok(Math.abs(crossings/8.69-180)<12, 'Pitch drifted while stretching')
+assert.strictEqual(preserveDuration(source,RATE,3),source)
+console.log('Pause-aware coverage, gain, transcript partition, waveform assembly and duration-warning regression tests passed')
