@@ -65,8 +65,8 @@ export function enhanceSpeech(input:Int16Array,denoise:boolean):Int16Array{
   const h=harmonic[i]*Math.min(10,energy/(Math.sqrt(Math.max(0,hPower))+1e-7))
   // At least 80% of the source component even in strongly tonal regions.
   // Keep fricatives and stops predominantly unchanged.
-  const mix=.48*voice
-  source[i]=gate*((1-.18*voice)*source[i]+mix*h)
+  const mix=.26*voice
+  source[i]=gate*((1-.10*voice)*source[i]+mix*h)
   max=Math.max(max,Math.abs(source[i]))
  }
  if(max<1e-8)throw Error('No usable signal')

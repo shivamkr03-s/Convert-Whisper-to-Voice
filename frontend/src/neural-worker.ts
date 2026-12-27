@@ -8,16 +8,27 @@ const HINDI_FULL_MODEL='https://huggingface.co/khidrew/whisper-base-hindi-ggml/r
 const HINDI_FAST_MODEL='https://huggingface.co/winshades/whisper-base-hindi-ggml/resolve/fa99016baaa7d1f2ad01885d98d693c49dea4b69/ggml-whisper-base-hindi-q8_0.bin'
 const HINDI_FAST_BYTES=81768602
 const HINDI_FAST_SHA='9b33b6720f0a5ee7e979ecc63765e995ef932d9c24d259639aca32b7f005d955'
-async function loadHindi(manager:any,send:(stage:string)=>void){
- const cached=await manager.getCachedModelByUrl(HINDI_FAST_MODEL)
- if(cached?.length===HINDI_FAST_BYTES){send('Using cached compact Hindi recognizer');return cached}
- // Preserve existing full model downloads rather than forcing a fresh download.
- const full=await manager.getCachedModelByUrl(HINDI_FULL_MODEL)
- if(full?.length>100000000){send('Using previously cached Hindi recognizer');return full}
- send('Downloading compact speech recognizer (78 MiB, first use)')
- const response=await fetch(HINDI_FAST_MODEL)
+// Optional Hindi fine-tune of Whisper Small. Load only after explicit selection.
+const HINDI_SMALL_MODEL='https://huggingface.co/Manish881/voicyos-whisper-hindi-small-ggml/resolve/f476c92dde59ab1acf6eaa2d8df2d337c506abb5/ggml-hindi-small-q5_1.bin'
+async function loadHindi(manager:any,send:(stage:string)=>void,small:boolean){
+ const url=small?HINDI_SMALL_MODEL:HINDI_FAST_MODEL
+ const bytes=small?190085487:HINDI_FAST_BYTES
+ const expected=small?'6813fed7ffa6c3fa14490c1f1788d2d8b6e3b7badf59a2f75fb4c5c21cf00f3f':HINDI_FAST_SHA
+ const label=small?'Hindi Small':'compact Hindi',size=Math.round(bytes/1048576)
+ async function valid(model:Uint8Array){
+  const hash=await crypto.subtle.digest('SHA-256',model as Uint8Array<ArrayBuffer>)
+  return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')===expected
+ }
+ const cached=await manager.getCachedModelByUrl(url)
+ if(cached?.length===bytes&&await valid(cached)){send('Using cached '+label+' recognizer');return cached}
+ if(!small){
+  const full=await manager.getCachedModelByUrl(HINDI_FULL_MODEL)
+  if(full?.length>100000000){send('Using previously cached Hindi recognizer');return full}
+ }
+ send('Downloading '+label+' recognizer ('+size+' MiB, first use)')
+ const response=await fetch(url)
  if(!response.ok||!response.body)throw Error('Recognizer download failed: '+response.status)
- const reader=response.body.getReader(),model=new Uint8Array(HINDI_FAST_BYTES)
+ const reader=response.body.getReader(),model=new Uint8Array(bytes)
  let offset=0,last=0
  try{
   for(;;){
@@ -25,14 +36,13 @@ async function loadHindi(manager:any,send:(stage:string)=>void){
    if(done)break
    if(value){if(offset+value.length>model.length)throw Error('Unexpected recognizer size');model.set(value,offset);offset+=value.length}
    const now=Date.now()
-   if(now-last>=300){send('Downloading compact speech recognizer '+Math.floor(100*offset/model.length)+'% ('+(offset/1048576).toFixed(1)+' / 78 MiB)');last=now}
+   if(now-last>=300){send('Downloading '+label+' recognizer '+Math.floor(100*offset/model.length)+'% ('+(offset/1048576).toFixed(1)+' / '+size+' MiB)');last=now}
   }
  }finally{reader.releaseLock()}
  if(offset!==model.length)throw Error('Recognizer download incomplete; retry on a stable connection')
- send('Verifying compact speech recognizer')
- const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',model)),b=>b.toString(16).padStart(2,'0')).join('')
- if(hash!==HINDI_FAST_SHA)throw Error('Recognizer integrity check failed')
- try{await manager.saveModelToCacheByUrl(HINDI_FAST_MODEL,model)}catch{send('Model loaded; browser cache unavailable. This session can still use it.')}
+ send('Verifying '+label+' recognizer')
+ if(!await valid(model))throw Error('Recognizer integrity check failed')
+ try{await manager.saveModelToCacheByUrl(url,model)}catch{send('Model loaded; browser cache unavailable. This session can still use it.')}
  return model
 }
 const models={
@@ -47,7 +57,9 @@ scope.onmessage=async({data}:MessageEvent)=>{
  try{
   if(data.task==='asr'||data.task==='prepare-asr'){
    const lang=data.language==='en'?'en':'hi'
-   let service=readyASRLanguage===lang?readyASR:undefined
+   const small=lang==='hi'&&data.small===true
+   const asrKey=small?'hi-small':lang
+   let service=readyASRLanguage===asrKey?readyASR:undefined
    if(!service){
     // The recognition runtime requires shared memory. Avoid a 78 MiB download on incompatible browsers.
     if(typeof SharedArrayBuffer==='undefined')throw Error('Speech recognition needs a recent browser with secure WebAssembly shared memory. Use Instant enhancement (DSP) on this device.')
@@ -56,16 +68,16 @@ scope.onmessage=async({data}:MessageEvent)=>{
     service=new WhisperWasmService({logLevel:0})
     if(!await service.checkWasmSupport())throw Error('Browser WebAssembly not supported')
     const manager=new ModelManager({logLevel:0})
-    const model=lang==='hi'?await loadHindi(manager,send):await manager.loadModelByUrl(WHISPER_MODEL,(p:number)=>send('Downloading speech recognizer '+Math.round(p)+'%'))
-    send('Initializing Whisper base');await service.initModel(model)
-    readyASR=service;readyASRLanguage=lang
+    const model=lang==='hi'?await loadHindi(manager,send,small):await manager.loadModelByUrl(WHISPER_MODEL,(p:number)=>send('Downloading speech recognizer '+Math.round(p)+'%'))
+    send(small?'Initializing Whisper Small':'Initializing Whisper base');await service.initModel(model)
+    readyASR=service;readyASRLanguage=asrKey
    }else send('Using already prepared recognizer')
    if(data.task==='prepare-asr'){scope.postMessage({done:true,prepared:true});return}
-   const input=lang==='hi'&&data.careful!==false?conditionHindiWhisper(data.samples):data.samples
+   const input=lang==='hi'&&!small&&data.careful!==false?conditionHindiWhisper(data.samples):data.samples
    const result=await recognizeSpeech(input,async samples=>{
     const decoded=await service.transcribe(samples,undefined,{language:lang,translate:false,threads:2})
     return decoded.segments
-   },data.careful!==false,send)
+   },data.careful!==false,send,{raw:data.samples,language:lang,compare:data.compare===true})
    scope.postMessage({done:true,...result})
    return
   }

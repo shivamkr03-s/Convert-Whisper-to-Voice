@@ -156,7 +156,9 @@ def run(key,raw,method,denoise,save,keep_duration=True,corrected=None,careful=Tr
                 from ml.predict import predict
                 y,rate,transcript=predict(x,method)
         result_seconds=len(y)/rate
-        if keep_duration and original_seconds>0 and abs(result_seconds-original_seconds)>1/rate:
+        if method=='regen' and keep_duration and original_seconds>0 and not .75<=result_seconds/original_seconds<=1.35:
+            warning=(warning+' Kept natural pace because matching this duration would distort the voice.').strip()
+        elif keep_duration and original_seconds>0 and abs(result_seconds-original_seconds)>1/rate:
             y=match_duration(y,rate,original_seconds)
             factor=result_seconds/original_seconds
             note=(f"Duration matched without cutting the tail. Speech tempo is {factor:.2f}x faster; turn off duration matching for natural pace." if factor>1.15 else "Duration matched with pitch-preserving tempo adjustment. Verify the transcript.")

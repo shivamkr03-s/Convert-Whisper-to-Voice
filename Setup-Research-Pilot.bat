@@ -3,9 +3,9 @@ setlocal
 cd /d "%~dp0"
 echo SwarAI local synthetic research pilot. This is NOT a real-whisper validated model.
 echo Setup downloads public component models and dependencies once. No recording is uploaded.
-if not exist frontend\dist\index.html (
+if exist frontend\package.json (
  pushd frontend
- call npm.cmd install || (popd & goto failed)
+ call npm.cmd ci || (popd & goto failed)
  call npm.cmd run build:research || (popd & goto failed)
  popd
 )

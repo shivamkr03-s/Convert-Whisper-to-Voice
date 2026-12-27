@@ -3,6 +3,8 @@
 
 From Whispers to Words · academic research prototype
 
+[Transcript review, voice tone, WAV speed and trained method guide](docs/VoiceControls.md)
+
 **Expanded synthetic dataset:** [400-pair Conformer evaluation](docs/ExpandedHindiSyntheticPilot.md). Acoustic measures improved, but word error regressed; existing checkpoint retained.
 
 **Hindi recognition improvements:** [Browser compact model](docs/CompactHindiConditioning.md) and [validation-selected local GPU decoder](docs/HindiDecoderSelection.md). These are synthetic-data diagnostics, not real Hindi whisper validation.
