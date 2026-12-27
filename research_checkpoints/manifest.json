@@ -1,0 +1,30 @@
+{
+  "domain": "synthetic-pseudowhisper",
+  "data_source": "https://huggingface.co/datasets/SPRINGLab/IndicVoices-R_Hindi",
+  "dataset_revision": "8f9913669e3505acd38b97fa38bd027f49afeeef",
+  "dataset_license": "CC BY 4.0",
+  "dataset_sha256": "410818a3a53407626e12cd05bf6b48eda87b4da22084073a4986f7df78fdb473",
+  "models": {
+    "baseline": {
+      "epoch": 6,
+      "sha256": "ba11ebb56ec259dff66de5fd6200a630d03509110ae749598d1850786b0ea989",
+      "bytes": 1349024,
+      "test_wer": 0.4418052256532066,
+      "test_cer": 0.2626943005181347
+    },
+    "conformer": {
+      "epoch": 3,
+      "sha256": "158112db6afec40a8fd81350f99ba391e85672075fe14fe337250132a1401050",
+      "bytes": 5173967,
+      "test_wer": 0.40380047505938244,
+      "test_cer": 0.2077720207253886
+    },
+    "proposed": {
+      "epoch": 3,
+      "sha256": "8cb41dcd6e0966bf722f34a4cc17c8bca5f327fdecee38fca356117892afd397",
+      "bytes": 7344792,
+      "test_wer": 0.42042755344418054,
+      "test_cer": 0.23523316062176167
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "MFCC distortion (dB, DTW proxy)": 62.56717851478206,
+  "VDE": 0.7091956766913373,
+  "F0 RMSE (Hz)": 117.71275468757317,
+  "seconds": 10.20418113512903,
+  "RTF": 2.3042579956542526,
+  "Speaker cosine": -0.01781027999916865,
+  "Utterances": 31,
+  "Speakers": 13,
+  "Data domain": "synthetic-pseudowhisper",
+  "Evaluation identity": {
+    "mode": "proposed",
+    "dataset": "410818a3a53407626e12cd05bf6b48eda87b4da22084073a4986f7df78fdb473",
+    "checkpoint": "f95123327b84a655b75758890b1d1367b1f59f133a8f6a697ceb3c98735eef81",
+    "asr": true,
+    "speaker": true,
+    "code": "24878d88f977c60378d2ed0154b714fd6f3bd7dc05df8228c16ac3ef560d3de4"
+  },
+  "Evaluation": "synthetic-held-out-speakers",
+  "Checkpoint SHA256": "f95123327b84a655b75758890b1d1367b1f59f133a8f6a697ceb3c98735eef81",
+  "Dataset SHA256": "410818a3a53407626e12cd05bf6b48eda87b4da22084073a4986f7df78fdb473",
+  "WER": 1.2541567695961995,
+  "CER": 1.1015544041450778,
+  "PESQ": null,
+  "STOI": null,
+  "MOS": null
+}

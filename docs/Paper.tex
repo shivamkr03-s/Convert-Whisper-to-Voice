@@ -5,7 +5,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-We describe a Hindi speech collection and conversion framework that separates acoustic reconstruction from text-based regeneration. A local recorder associates two speaking modes with each prompt. Three trainable mappings share alignment, pitch supervision and a fixed vocoder. We specify a held-out evaluation and report software verification only. A corpus of paired speech and listener judgments remain necessary for empirical comparison.
+We describe a Hindi speech collection and conversion framework that separates acoustic reconstruction from text-based regeneration. A local recorder associates two speaking modes with each prompt. Three trainable mappings share alignment, pitch supervision and a fixed vocoder. We report a reproducible synthetic-pair pilot using 160 Hindi utterance pairs, split by speaker. Three residual models were trained on an RTX 3050 and evaluated on 31 synthetic utterances from 13 held-out speakers. The residual Conformer obtained 40.38\% WER versus 46.79\% for raw pseudo-whisper. Results do not constitute validation on authentic whispers; real paired speech and listener judgments remain necessary.
 \end{abstract}
 \begin{IEEEkeywords}
 whispered speech, Hindi, acoustic reconstruction, pitch estimation
@@ -13,9 +13,9 @@ whispered speech, Hindi, acoustic reconstruction, pitch estimation
 \section{Introduction}
 Whispering removes much of the periodic excitation that listeners use to hear pitch. Gain alone cannot restore that excitation. We investigate whether a supervised pitch representation can improve Hindi speech intelligibility beyond a recurrent baseline. We distinguish pronunciation, perceived identity and naturalness because a synthesized voice can convey the correct words with different speaker characteristics.
 \section{Related Work}
-Prior work studies multi-scale generators and cyclic mappings \cite{p1,p2}. Shared discrete units provide an alternative \cite{p3}. More recent research addresses timing mismatch with synthetic data, latent alignment or reverse conversion \cite{p4,p5,p6}. These methods motivate a controlled protocol with natural whispers from speakers absent from training.
+Prior work studies multi-scale generators and cyclic mappings \cite{p1,p2}. Shared discrete units provide an alternative \cite{p3}. More recent research addresses timing mismatch with synthetic data, latent alignment or reverse conversion \cite{p4,p5,p6}. These methods motivate a controlled protocol with natural whispers from speakers absent from training. CLARIS reports Hindi whispered audio, but an authorized same-speaker paired Hindi corpus was not established for this study \cite{p12}.
 \section{Data Protocol}
-The supplied text resource contains 500 distinct prompts. Each participant contributes two renditions of an identical prompt. A local database records the consent time and recording condition. A unique key binds speaker and sentence. A second reviewer should check both renditions. Assignments occur at speaker level. With at least three speakers, the exporter reserves roughly ten percent each for validation and testing, with a minimum of one in each partition.
+The supplied text resource contains 500 distinct prompts. The current pilot uses 160 simulated pairs from CC BY 4.0 SPRINGLab/IndicVoices-R Hindi normal recordings \cite{p11} via deterministic noise-excited LPC. The 69 speakers are disjoint: 97 training pairs from 43 speakers, 32 validation pairs from 13 speakers, 31 test pairs from 13 speakers. The total normal duration is 13.7 minutes. No authentic Hindi whispered recordings were used. The proposed real-data protocol follows. Each participant contributes two renditions of an identical prompt. A local database records the consent time and recording condition. A unique key binds speaker and sentence. A second reviewer should check both renditions. Assignments occur at speaker level. With at least three speakers, the exporter reserves roughly ten percent each for validation and testing, with a minimum of one in each partition.
 \section{Method}
 A 16 kHz input yields standardized log-Mel features. A separate target transform follows the vocoder's 22.05 kHz convention. Dynamic time warping aligns sequences using normalized cepstral vectors. Each source frame receives the nearest mean target index on the optimal path.
 The baseline combines convolutions with bidirectional recurrence. The second variant uses Conformer blocks \cite{p7}. A third appends frozen WavLM features \cite{p8} and applies an affine transformation estimated from ECAPA embeddings \cite{p9}. A fixed HiFi-GAN reconstructs waveforms \cite{p10}.
@@ -25,12 +25,40 @@ L=L_{\mathrm{mel}}+0.25L_{\Delta}+0.5L_{F0}+0.2L_{\mathrm{vuv}} .
 \end{equation}
 Absolute errors measure the Mel level, adjacent-frame change and log-frequency offset. The remaining term is binary cross entropy. Masks exclude padding. Only the normal take supplies pitch supervision.
 \section{Evaluation Protocol}
-Freeze the data manifest across methods. Evaluate errors on held-out speakers after selecting the epoch by validation loss. Report strict word and character errors, voiced-frame pitch RMSE, voicing errors and speaker cosine similarity. Use random-order listening tests to measure perceived identity and clarity. Include the unmodified whisper, gain control and natural reference. Compare each component against a run that removes it while holding the other settings fixed.
-\section{Implementation Results and Limitations}
-Eight software tests passed for the lightweight repository and signal path. A synthetic HTTP test returned 31,680 samples at 16 kHz. This short signal contains no linguistic material. No paired Hindi recordings, trained mapper scores or listener preferences were available. Bidirectional recurrence precludes a claim of causal inference. English pretraining and single-speaker vocoding introduce domain mismatch.
+Freeze the data manifest across methods. For the initial CPU pilot, select the checkpoint by validation loss. For residual models, train for six GPU epochs, selecting the best evaluated epoch by validation WER then CER on ten validation speakers. Evaluate the selected checkpoints on frozen held-out speakers. Report strict word and character errors, voiced-frame pitch RMSE, voicing errors and speaker cosine similarity. Use random-order listening tests to measure perceived identity and clarity. Include the unmodified whisper, gain control and natural reference. Compare each component against a run that removes it while holding the other settings fixed.
+\section{Residual Mapping and Synthetic Results}
+The initial mappings showed poor linguistic preservation. A validation oracle using the natural target Mel with the fixed vocoder reached 16.89\% WER, versus 14.86\% for the original normal speech. A residual model adds a bounded learned correction to the source log-Mel: $\widehat{M}=M_s+4\tanh((D+6)/4)$, where $D$ is the existing decoder output. The final decoder is zero-initialized so that the initial residual is zero after accounting for its $-6$ offset. Three architectures were trained for six CUDA epochs, using AdamW at $2\times10^{-4}$ and gradient accumulation of eight. The best evaluated checkpoints were selected on validation (CNN-BiLSTM epoch 6, Conformer epoch 3, proposed epoch 3).
+
+\begin{table}[ht]
+\centering
+\caption{Measured frozen synthetic test metrics, 31 pairs from 13 unseen speakers. Lower WER/CER is better.}
+\begin{tabular}{lrrr}
+\hline
+Method & WER (\%) & CER (\%) & Cosine \\
+\hline
+Raw pseudo-whisper & 46.79 & 30.31 & 0.294 \\
+Gain & 44.66 & 23.83 & 0.294 \\
+DSP & 48.69 & 29.17 & 0.247 \\
+ASR+TTS & 65.08 & 46.84 & 0.125 \\
+CNN-BiLSTM original & 153.44 & 130.73 & -0.007 \\
+Conformer original & 114.25 & 101.24 & -0.011 \\
+Proposed original & 125.42 & 110.16 & -0.018 \\
+CNN-BiLSTM residual & 44.18 & 26.27 & 0.323 \\
+Conformer residual & 40.38 & 20.78 & 0.320 \\
+Proposed residual & 42.04 & 23.52 & 0.321 \\
+\hline
+\end{tabular}
+\label{tab:pilot}
+\end{table}
+
+Table~\ref{tab:pilot} reports actual scores on simulated, not human-whispered, input. WER can exceed 100\% due to insertion errors. The residual variants improved the corresponding direct baselines; Conformer had lowest observed test WER. However, their speaker cosines remain modest and VDE spans 0.753--0.766. These are objective proxies, not proof of speaker preservation or naturalness. MOS, PESQ and STOI were not measured. RTF varies across devices. Twenty-three software tests and one held-out synthetic clip through each residual method passed waveform validity and duration non-shortening checks. This validates functionality only.
+
+\section{Limitations and Future Evaluation}
+The small simulation dataset does not reproduce authentic Hindi whisper phonetics, multiple whisper recording environments, or clinical speech. Bidirectional recurrence precludes causal inference claims. WavLM/ECAPA transfer and the fixed English-trained HiFi-GAN can introduce language and timbre mismatch. Real consented paired recordings and a larger speaker-disjoint study are required. A blinded listener study should assess naturalness, intelligibility and identity using authorized references. Confidence intervals should cluster by speaker. No real-whisper scores or subjective quality claims are reported.
+
 \section{Conclusion}
-The protocol makes an empirical comparison possible after consented collection. The first decision should be whether normal-reference resynthesis retains Hindi pronunciation before investing in larger encoders.
-\begin{thebibliography}{10}
+The residual investigation provides a measured synthetic feasibility result, while exposing the primary acoustic-mapping and pitch/speaker-quality limitations. The software and checkpoint artifacts support a future real-data comparison; a real-world effectiveness claim remains premature.
+\begin{thebibliography}{12}
 \bibitem{p1} M. Patel et al., ``Novel Inception-GAN for Whispered-to-Normal Speech Conversion,'' SSW, 2019. \url{https://www.isca-archive.org/ssw_2019/patel19_ssw.html}
 \bibitem{p2} K. R. Gupta et al., ``MaskCycleGAN-based Whisper to Normal Speech Conversion,'' arXiv, 2024. \url{https://arxiv.org/abs/2408.14797}
 \bibitem{p3} J. Rekimoto, ``WESPER: Zero-shot and Realtime Whisper to Normal Voice Conversion for Whisper-based Speech Interactions,'' CHI, 2023. \url{https://arxiv.org/abs/2303.01639}
@@ -41,5 +69,7 @@ The protocol makes an empirical comparison possible after consented collection. 
 \bibitem{p8} S. Chen et al., ``WavLM: Large-Scale Self-Supervised Pre-Training for Full Stack Speech Processing,'' arXiv, 2021. \url{https://arxiv.org/abs/2110.13900}
 \bibitem{p9} B. Desplanques, J. Thienpondt and K. Demuynck, ``ECAPA-TDNN: Emphasized Channel Attention, Propagation and Aggregation in TDNN Based Speaker Verification,'' Interspeech, 2020. \url{https://arxiv.org/abs/2005.07143}
 \bibitem{p10} J. Kong, J. Kim and J. Bae, ``HiFi-GAN: Generative Adversarial Networks for Efficient and High Fidelity Speech Synthesis,'' NeurIPS, 2020. \url{https://arxiv.org/abs/2010.05646}
+\bibitem{p11} SPRINGLab, IndicVoices-R Hindi, dataset derived from AI4Bharat IndicVoices-R, CC BY 4.0. \url{https://huggingface.co/datasets/SPRINGLab/IndicVoices-R_Hindi}
+\bibitem{p12} CLARIS: Clear and Intelligible Speech from Whispered and Dysarthric Voices, CHI 2026. \url{https://claris-w2s.github.io/CLARIS/}
 \end{thebibliography}
 \end{document}
