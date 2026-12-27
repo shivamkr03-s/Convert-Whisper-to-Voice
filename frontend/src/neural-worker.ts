@@ -40,20 +40,25 @@ const models={
  en:['Xenova/mms-tts-eng','3f8955a2adbd6487ce57420620d4916de22b9dac']
 } as const
 const scope=self as any
+let readyASR:any,readyASRLanguage:string|undefined,readyVoice:any,readyVoiceLanguage:string|undefined
 scope.onmessage=async({data}:MessageEvent)=>{
  let phase='Initializing'
  const send=(stage:string)=>{phase=stage;scope.postMessage({stage})}
  try{
   if(data.task==='asr'||data.task==='prepare-asr'){
-   send('Loading Whisper recognition runtime')
-   const {WhisperWasmService,ModelManager}=await import(/* @vite-ignore */ WHISPER_RUNTIME)
-   const service=new WhisperWasmService({logLevel:0})
-   if(!await service.checkWasmSupport())throw Error('Browser WebAssembly not supported')
-   const manager=new ModelManager({logLevel:0})
-   const model=data.language==='hi'?await loadHindi(manager,send):await manager.loadModelByUrl(WHISPER_MODEL,(p:number)=>send('Downloading speech recognizer '+Math.round(p)+'%'))
+   const lang=data.language==='en'?'en':'hi'
+   let service=readyASRLanguage===lang?readyASR:undefined
+   if(!service){
+    send('Loading Whisper recognition runtime')
+    const {WhisperWasmService,ModelManager}=await import(/* @vite-ignore */ WHISPER_RUNTIME)
+    service=new WhisperWasmService({logLevel:0})
+    if(!await service.checkWasmSupport())throw Error('Browser WebAssembly not supported')
+    const manager=new ModelManager({logLevel:0})
+    const model=lang==='hi'?await loadHindi(manager,send):await manager.loadModelByUrl(WHISPER_MODEL,(p:number)=>send('Downloading speech recognizer '+Math.round(p)+'%'))
+    send('Initializing Whisper base');await service.initModel(model)
+    readyASR=service;readyASRLanguage=lang
+   }else send('Using already prepared recognizer')
    if(data.task==='prepare-asr'){scope.postMessage({done:true,prepared:true});return}
-   send('Initializing Whisper base')
-   await service.initModel(model)
    const spans=planSpeechChunks(data.samples,data.careful!==false),parts:string[]=[],missing:string[]=[]
    for(let i=0;i<spans.length;i++){
     const {start,end}=spans[i]
@@ -74,10 +79,14 @@ scope.onmessage=async({data}:MessageEvent)=>{
   lib.env.backends.onnx.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/'
   const key:keyof typeof models=data.language==='en'?'en':'hi'
   const [repo,revision]=models[key]
-  const pipe=await lib.pipeline('text-to-speech',repo,{revision,device:'wasm',dtype:'q8',progress_callback:(p:any)=>{
-   if(p.status==='progress')send('Loading neural voice file '+Math.round(p.progress||0)+'%')
-   else if(p.status==='initiate')send('Loading voice model')
-  }})
+  let pipe=readyVoiceLanguage===key?readyVoice:undefined
+  if(!pipe){
+   pipe=await lib.pipeline('text-to-speech',repo,{revision,device:'wasm',dtype:'q8',progress_callback:(p:any)=>{
+    if(p.status==='progress')send('Loading neural voice file '+Math.round(p.progress||0)+'%')
+    else if(p.status==='initiate')send('Loading voice model')
+   }})
+   readyVoice=pipe;readyVoiceLanguage=key
+  }else send('Using already prepared neural voice')
   if(data.task==='prepare-voice'){scope.postMessage({done:true,prepared:true});return}
   const texts:string[]=Array.isArray(data.texts)?data.texts:[data.text],audioParts:Float32Array[]=[]
   let rate=0

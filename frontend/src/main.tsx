@@ -48,13 +48,14 @@ function App(){
   prepStarted.current.add(language);setPrepReady(false);setModelPrep('Preparing speech recognizer automatically')
   void import('./neural').then(async n=>{
    const ok=await n.prepareSpeech(language,setModelPrep)
-   if(ok){setPrepReady(true);setModelPrep('Recognizer prepared; voice model loads automatically when needed')}
+   if(ok){setPrepReady(true);setModelPrep('Recognizer ready to reuse; voice loads automatically when needed')}
    else{prepStarted.current.delete(language);setModelPrep('Preparation will retry when you convert')}
   }).catch(()=>{prepStarted.current.delete(language);setModelPrep('Preparation will retry when you convert')})
  }
  function reset(c?:Clip){current.current++;input(c);output(undefined);text('');seconds(0);err('');setWarning('');stage('')}
  async function convert(clip?:Clip,corrected?:string,reviewOnly=false){
   const token=++current.current
+  if(browserNeural&&method==='regen'&&!corrected)prepStarted.current.delete(language)
   stage('Queued');err('');setWarning('');output(undefined);if(!corrected)text('')
   try{
    const r=await api('audio/convert',{audio:clip?.audio,method,denoise:noise,save,language,transcript:corrected,careful,reviewOnly,keepDuration})
@@ -100,7 +101,7 @@ function App(){
  <div className="bars">{Array.from({length:61},(_,i)=><i key={i} style={{height:5+Math.pow(Math.sin(i*.26),2)*Math.pow(Math.sin(i*.052),2)*(35+41*Math.abs(Math.sin(12*i))),animationDelay:i*.04+'s'}}/>)}</div>
  <strong>{trans&&showReview?'Review transcript, then generate audio':warning&&trans?'Review transcript before generating':busy||t('Waiting for conversion','रूपांतरण की प्रतीक्षा')}</strong><small>{t('Play and download your result here','यहाँ सुनें और डाउनलोड करें')}</small></div>}</section></div>
  {a&&<div className="metric-strip" aria-label="Audio comparison"><div className="metric-box"><small>Input duration</small><b>{a.seconds.toFixed(2)} s</b></div><div className="metric-box"><small>Output duration</small><b>{b?b.seconds.toFixed(2)+' s':'—'}</b></div><div className="metric-box"><small>Time retained</small><b className={b&&b.seconds+.02>=a.seconds?'good':b?'warn':''}>{b?Math.round(b.seconds/a.seconds*100)+'%':'—'}</b></div><div className="metric-box"><small>Processing time</small><b>{elapsed?elapsed.toFixed(1)+' s':'—'}</b></div></div>}
- {browserNeural&&method==='regen'&&!localChoice&&<div className="progress-panel"><div className="row wrap"><strong>{busy?'AI processing':prepReady?'Model preparation':'Automatic model setup'}</strong><small className="pill">{busy?'Working':prepReady?'Cached / prepared':'On demand'}</small></div><p>{progressLabel||'Models load automatically when you record, upload, or convert. The first use needs internet data; later use reuses the browser cache where available.'}</p>{(busy||modelPrep&&!prepReady)&&<div className="progress-rail" role="progressbar" aria-label="Model loading" aria-valuenow={percent?Number(percent):undefined}><div className={'progress-fill '+(percent?'':'indeterminate')} style={percent?{width:percent+'%'}:undefined}/></div>}</div>}
+ {browserNeural&&method==='regen'&&!localChoice&&<div className="progress-panel"><div className="row wrap"><strong>{busy?'AI processing':prepReady?'Model preparation':'Automatic model setup'}</strong><small className="pill">{busy?'Working':prepReady?'Cached / prepared':'On demand'}</small></div><p>{progressLabel||'Models load automatically when you record, upload, or convert. The first use needs internet data; later use reuses the browser cache where available.'}</p>{!busy&&<button className="link" onClick={()=>setCareful(false)}>Fast recognition (whole clip)</button>}{(busy||modelPrep&&!prepReady)&&<div className="progress-rail" role="progressbar" aria-label="Model loading" aria-valuenow={percent?Number(percent):undefined}><div className={'progress-fill '+(percent?'':'indeterminate')} style={percent?{width:percent+'%'}:undefined}/></div>}</div>}
  <section className="controls"><div className="row wrap"><h2><SlidersHorizontal/>{t('Conversion settings','रूपांतरण सेटिंग')}</h2>
  <small>{t('Input','इनपुट')} · WAV, MP3, M4A, FLAC, OGG, WebM</small></div>
  <div className="settings"><div><label htmlFor="method">{t('Method','तरीका')}</label>

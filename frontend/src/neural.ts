@@ -27,27 +27,44 @@ export function encodeWav(x:Float32Array,rate:number){
  for(let i=0;i<bytes.length;i+=16384)out+=String.fromCharCode(...bytes.subarray(i,i+16384))
  return btoa(out)
 }
-function execute(data:any,progress:Progress,transfer:Transferable[]=[]):Promise<any>{
+function runWorker(worker:Worker,data:any,progress:Progress,transfer:Transferable[]=[],keep=false):Promise<any>{
  return new Promise((resolve,reject)=>{
-  const worker=new Worker(new URL('./neural-worker.ts',import.meta.url),{type:'module'})
   const timer=setTimeout(()=>finish(new Error('Neural model timed out. Check your connection and retry.')),15*60*1000)
-  function finish(error?:Error,result?:any){clearTimeout(timer);worker.terminate();error?reject(error):resolve(result)}
+  function finish(error?:Error,result?:any){clearTimeout(timer);worker.onmessage=null;worker.onerror=null;if(error||!keep)worker.terminate();error?reject(error):resolve(result)}
   worker.onmessage=({data:m})=>{if(m.error)finish(new Error(m.error));else if(m.done)finish(undefined,m);else if(m.stage)progress(m.stage)}
   worker.onerror=e=>finish(new Error(e.message||'Neural worker failed'))
   worker.postMessage(data,transfer)
  })
 }
-type Warmup={promise:Promise<boolean>,listeners:Set<Progress>}
+type Warmup={worker:Worker,promise:Promise<boolean>,listeners:Set<Progress>,idle?:ReturnType<typeof setTimeout>}
 const warmups=new Map<string,Warmup>()
+function makeWorker(){return new Worker(new URL('./neural-worker.ts',import.meta.url),{type:'module'})}
 function warm(task:'prepare-asr'|'prepare-voice',language:'hi'|'en',progress:Progress){
  const key=task+':'+language
  let entry=warmups.get(key)
  if(entry){entry.listeners.add(progress);return entry.promise}
- const listeners=new Set<Progress>([progress])
- const promise=execute({task,language},stage=>listeners.forEach(fn=>fn(stage))).then(()=>true).catch(()=>false)
- entry={promise,listeners};warmups.set(key,entry)
- void promise.then(ok=>{listeners.clear();if(!ok)warmups.delete(key)})
+ const worker=makeWorker(),listeners=new Set<Progress>([progress])
+ const promise=runWorker(worker,{task,language},stage=>listeners.forEach(fn=>fn(stage)),[],true).then(()=>true).catch(()=>false)
+ entry={worker,promise,listeners};warmups.set(key,entry)
+ const saved=entry
+ void promise.then(ok=>{
+  listeners.clear()
+  if(warmups.get(key)!==saved)return
+  if(!ok){warmups.delete(key);return}
+  // Keep the initialized worker briefly to avoid loading the same model twice.
+  saved.idle=setTimeout(()=>{if(warmups.get(key)===saved){saved.worker.terminate();warmups.delete(key)}},150000)
+ })
  return promise
+}
+async function execute(data:any,progress:Progress,transfer:Transferable[]=[]):Promise<any>{
+ const key=(data.task==='asr'?'prepare-asr':'prepare-voice')+':'+data.language
+ const prepared=warmups.get(key)
+ if(prepared){
+  progress('Finishing automatic model preparation')
+  const ok=await prepared.promise
+  if(ok&&warmups.get(key)===prepared){clearTimeout(prepared.idle);warmups.delete(key);return runWorker(prepared.worker,data,progress,transfer)}
+ }
+ return runWorker(makeWorker(),data,progress,transfer)
 }
 export function prepareSpeech(language:'hi'|'en',progress:Progress){return warm('prepare-asr',language,progress)}
 export function prepareVoice(language:'hi'|'en',progress:Progress){return warm('prepare-voice',language,progress)}
@@ -56,7 +73,6 @@ export async function regenerate(audio:string|undefined,language:'hi'|'en',corre
  let transcript=corrected?.trim()||'',warning='',inputSeconds=audio?(atob(audio).length-44)/32000:0
  if(!transcript){
   if(!audio)throw Error('Record or upload a whisper first.')
-  if(warmups.has('prepare-asr:'+language)){progress('Finishing automatic recognizer preparation');await warmups.get('prepare-asr:'+language)!.promise}
   const samples=decodeWav(audio)
   progress('Loading speech recognizer (first use downloads model)')
   const result=await execute({task:'asr',samples,language,careful},progress,[samples.buffer])
@@ -76,7 +92,6 @@ export async function regenerate(audio:string|undefined,language:'hi'|'en',corre
  for(const lang of ['hi','en'] as const){
   const ids=runs.map((r,i)=>r.language===lang?i:-1).filter(i=>i>=0)
   if(!ids.length)continue
-  if(warmups.has('prepare-voice:'+lang)){progress('Finishing automatic voice preparation');await warmups.get('prepare-voice:'+lang)!.promise}
   const batch=await execute({task:'tts',texts:ids.map(i=>runs[i].text),language:lang},progress)
   if(rate&&rate!==batch.rate)throw Error('Bilingual voice model sample rates differ')
   rate=batch.rate
