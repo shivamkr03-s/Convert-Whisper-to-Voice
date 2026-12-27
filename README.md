@@ -3,6 +3,8 @@
 
 From Whispers to Words · academic research prototype
 
+**Independent real-recording tone check:** [External English whisper benchmark](docs/ExternalRealWhisperBenchmark.md). The small genuine-English test did not establish speaker preservation; real Hindi paired data remain unavailable.
+
 **Latest GPU residual pilot:** [public hash-verified checkpoints](research_checkpoints/README.md), [benchmark comparison](docs/ResearchResults.html), [real-data validation plan](docs/RealDataProtocol.md). These are synthetic-only local research methods; Vercel has no GPU inference service.
 
 **Synthetic research pilot:** see [protocol and limitations](docs/SyntheticPilot.md). For a separately supplied evaluated pilot bundle, open `PILOT_START_HERE.md`. Synthetic methods are local-only and must not be presented as real-whisper validated models.

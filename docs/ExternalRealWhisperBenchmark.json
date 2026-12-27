@@ -1,0 +1,53 @@
+{
+  "domain": "genuine-recorded-English-whisper",
+  "language": "en",
+  "scope": "external evaluation only, no training or Hindi accuracy claim",
+  "source": "https://speechbot.github.io/expresso/",
+  "license": "CC BY-NC 4.0",
+  "manifest_sha256": "11785ae7befda4b7278470dbef3d09643d851223012902f5e931ccb2686682d7",
+  "pairs": 18,
+  "speakers": 3,
+  "device": "cuda",
+  "results": {
+    "raw-whisper": {
+      "MFCC distortion (dB, DTW proxy)": 53.85876043460973,
+      "VDE": 0.6730977039562784,
+      "F0 RMSE (Hz)": 98.56189299627795,
+      "Speaker cosine": 0.18853072573741278,
+      "RTF": 2.641628012838453e-05,
+      "Checkpoint SHA256": null
+    },
+    "harmonic-dsp": {
+      "MFCC distortion (dB, DTW proxy)": 51.489174248484055,
+      "VDE": 0.46275361072031096,
+      "F0 RMSE (Hz)": 75.3425462773353,
+      "Speaker cosine": 0.11253997849093543,
+      "RTF": 0.006497821272124169,
+      "Checkpoint SHA256": null
+    },
+    "baseline_residual_exp": {
+      "MFCC distortion (dB, DTW proxy)": 54.568818619107994,
+      "VDE": 0.5972358968976974,
+      "F0 RMSE (Hz)": 96.6667276309958,
+      "Speaker cosine": 0.16358536585337585,
+      "RTF": 0.0633136773766584,
+      "Checkpoint SHA256": "ba11ebb56ec259dff66de5fd6200a630d03509110ae749598d1850786b0ea989"
+    },
+    "conformer_residual_exp": {
+      "MFCC distortion (dB, DTW proxy)": 49.93927196063516,
+      "VDE": 0.627221011125326,
+      "F0 RMSE (Hz)": 165.2665954745285,
+      "Speaker cosine": 0.1647081318207913,
+      "RTF": 0.055758462095251274,
+      "Checkpoint SHA256": "158112db6afec40a8fd81350f99ba391e85672075fe14fe337250132a1401050"
+    },
+    "proposed_residual_exp": {
+      "MFCC distortion (dB, DTW proxy)": 49.789560959927854,
+      "VDE": 0.6240649205497615,
+      "F0 RMSE (Hz)": 169.64015143926915,
+      "Speaker cosine": 0.16551696736779478,
+      "RTF": 0.12189714126382761,
+      "Checkpoint SHA256": "8cb41dcd6e0966bf722f34a4cc17c8bca5f327fdecee38fca356117892afd397"
+    }
+  }
+}
