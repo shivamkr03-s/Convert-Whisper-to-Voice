@@ -29,6 +29,16 @@ def normalize_chunk(x):
     gain=min(24,.92/max(float(abs(y).max()),1e-9),.09/max(float(np.sqrt(np.mean(y*y))),1e-9))
     return (y*gain).astype(np.float32)
 
+def condition_hindi_whisper(x):
+    """Validation-selected gentle low-frequency tilt for Hindi ASR (not audio output)."""
+    from scipy.signal import butter,sosfilt
+    raw=np.asarray(x,dtype=np.float32)
+    if raw.ndim!=1 or not raw.size or not np.isfinite(raw).all():
+        raise ValueError("Expected finite mono audio")
+    low=sosfilt(butter(1,1200,fs=SR,output='sos'),raw)
+    return normalize_chunk((raw+.7*low).astype(np.float32))
+
+
 def text_runs(text, preferred='hi'):
     tokens=re.findall(r"[\u0900-\u097f]+|[A-Za-z]+(?:['-][A-Za-z]+)*|[^\u0900-\u097fA-Za-z]+",text.strip())
     runs=[];pending=''

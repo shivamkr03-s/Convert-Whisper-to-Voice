@@ -55,7 +55,8 @@ def test_local_recognizer_review_and_cuda_fallback(monkeypatch):
     monkeypatch.setattr(predict,'_gpu_asr_failed',False)
     class Model:
         def transcribe(self, samples, **kwargs):
-            assert kwargs['beam_size']==8
+            assert kwargs['beam_size']==8 and kwargs['without_timestamps'] is True
+            assert len(samples)==SR and np.isfinite(samples).all()
             return [SimpleNamespace(text="hello world",avg_logprob=-2,no_speech_prob=.1)],None
     monkeypatch.setattr(predict,'interactive_gpu_asr',lambda:Model())
     result,warning=predict.recognize_interactive(x)
@@ -68,3 +69,16 @@ def test_local_recognizer_review_and_cuda_fallback(monkeypatch):
     monkeypatch.setattr(predict,'interactive_gpu_asr',Failed())
     monkeypatch.setattr(predict,'recognize',lambda x:'fallback')
     assert predict.recognize_interactive(x)==('fallback','')
+
+
+def test_validation_selected_hindi_conditioning():
+    from ml.speech_quality import condition_hindi_whisper
+    time=np.arange(SR,dtype=np.float32)/SR
+    x=(.02*np.sin(2*np.pi*400*time)+.02*np.sin(2*np.pi*3500*time)).astype(np.float32)
+    y=condition_hindi_whisper(x)
+    assert len(x)==len(y)
+    assert np.isfinite(y).all() and np.max(abs(y))<=.92
+    # Quiet and silence remain finite, rather than introducing fabricated samples.
+    z=condition_hindi_whisper(np.zeros(SR,dtype=np.float32))
+    assert np.count_nonzero(z)==0
+    with pytest.raises(ValueError):condition_hindi_whisper(np.array([np.nan],dtype=np.float32))

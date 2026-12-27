@@ -49,13 +49,13 @@ def interactive_gpu_asr():
 
 def recognize_interactive(x,careful=True):
     """Validation-selected whole-clip decoder; preserve the original benchmark."""
-    from ml.speech_quality import speech_spans,normalize_chunk
+    from ml.speech_quality import speech_spans,normalize_chunk,condition_hindi_whisper
     global _gpu_asr_failed
     if DEVICE=='cuda' and not _gpu_asr_failed:
         try:
             model=interactive_gpu_asr()
-            segments,_=model.transcribe(normalize_chunk(x),language='hi',
-                beam_size=8 if careful else 5,task='transcribe',vad_filter=False,
+            segments,_=model.transcribe(condition_hindi_whisper(x) if careful else normalize_chunk(x),language='hi',
+                beam_size=8 if careful else 5,without_timestamps=careful,task='transcribe',vad_filter=False,
                 condition_on_previous_text=False)
             segments=list(segments)
             text=' '.join(seg.text.strip() for seg in segments).strip()
