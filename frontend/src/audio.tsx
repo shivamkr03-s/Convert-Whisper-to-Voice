@@ -1,3 +1,4 @@
+import {stereoAnalysis} from './recognition-input'
 import {useState,useRef,useEffect} from 'react'
 import {Mic,Upload,Pause,Play,Square,Trash2,Download} from 'lucide-react'
 import {local,portable} from './portable'
@@ -33,7 +34,9 @@ export async function prepare(file:Blob,name:string):Promise<Clip>{
  }
  const sampleCount=inputSampleCount(audio.duration)
  let x=audio.getChannelData(0)
- if(audio.numberOfChannels!==1){
+ if(audio.numberOfChannels===2){
+  x=stereoAnalysis(x,audio.getChannelData(1))
+ }else if(audio.numberOfChannels>2){
   const offline=new OfflineAudioContext(1,sampleCount,16000)
   const node=offline.createBufferSource()
   node.buffer=audio;node.connect(offline.destination);node.start()

@@ -1,3 +1,4 @@
+import {recognitionInput} from './recognition-input'
 import {SingleModelSession} from './worker-session'
 import {forVoice,unsupportedSpeech,matchDuration,durationMismatch,durationMatchWarning,languageRuns,joinSpeechParts,suspiciousTranscript,synthesisBudgetWarning} from './speech-quality'
 type Progress=(stage:string)=>void
@@ -5,12 +6,7 @@ export function decodeWav(base64:string){
  const b=Uint8Array.from(atob(base64),c=>c.charCodeAt(0)),d=new DataView(b.buffer)
  if(b.length<46||d.getUint16(22,true)!==1||d.getUint32(24,true)!==16000||d.getUint16(34,true)!==16)throw Error('Expected a 16 kHz mono WAV')
  const n=(b.length-44)>>1,x=new Float32Array(n)
- let peak=0,rms=0
- for(let i=0;i<n;i++){const v=d.getInt16(44+2*i,true)/32768;x[i]=v;peak=Math.max(peak,Math.abs(v));rms+=v*v}
- if(peak<.002||Math.sqrt(rms/n)<.00015)throw Error('Recording is too quiet. Move closer to the microphone.')
- // Normalization happens after conditioning. Only lift very quiet clips here.
- const gain=peak<.05?Math.min(12,.05/peak):1
- for(let i=0;i<n;i++)x[i]*=gain
+ for(let i=0;i<n;i++)x[i]=d.getInt16(44+2*i,true)/32768
  return x
 }
 export function encodeWav(x:Float32Array,rate:number){
@@ -65,8 +61,16 @@ export async function regenerate(audio:string|undefined,language:'hi'|'en',corre
  let transcript=corrected?.trim()||'',warning='',alternative='',inputSeconds=audio?(atob(audio).length-44)/32000:0
  if(!transcript){
   if(!audio)throw Error('Record or upload a whisper first.')
-  const samples=decodeWav(audio)
-  progress('Loading speech recognizer (first use downloads model)')
+  const {samples,reason,humHz}=recognitionInput(decodeWav(audio))
+  if(reason)throw Error(reason)
+  // Lift quiet speech only after checking the original noise level.
+  let peak=0
+  for(const v of samples)peak=Math.max(peak,Math.abs(v))
+  if(peak<.05){
+   const gain=Math.min(12,.05/peak)
+   for(let i=0;i<samples.length;i++)samples[i]*=gain
+  }
+  progress((humHz?'Reduced '+humHz+' Hz hum. ':'')+'Loading speech recognizer (first use downloads model)')
   const result=await execute({task:'asr',samples,language,careful,compare,recheck,small:small&&language==='hi'},progress,[samples.buffer])
   transcript=String(result.text||'').trim()
   if(!transcript)throw Error('No speech recognized. Try a clearer whisper.')

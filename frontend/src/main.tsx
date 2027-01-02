@@ -2,7 +2,7 @@ import {createRoot} from 'react-dom/client'
 import {useState,useEffect,useRef,useMemo} from 'react'
 import {motion} from 'framer-motion'
 import {AudioLines,ArrowRight,ChartNoAxesCombined,Database,History,Mic,Sun,Moon,BookOpen,SlidersHorizontal,ShieldCheck,WandSparkles,Headphones,Activity,Languages,ArrowUpRight} from 'lucide-react'
-import {api,Input,Player,type Clip,type T} from './audio'
+import {api,Input,Player,src,type Clip,type T} from './audio'
 import {names,experimentalNames,Analysis,History as Archive,Recorder,Models,About} from './pages'
 import {portable,browserNeural} from './portable'
 import {BrowserDataset} from './BrowserDataset'
@@ -37,10 +37,12 @@ function App(){
  const activeJob=useRef(''),prepVersion=useRef(0)
  const [preparing,setPreparing]=useState(false)
  const [cacheNote,setCacheNote]=useState('')
+ const [otherSource,setOtherSource]=useState('')
  const [readWith,setReadWith]=useState('')
  const recognitionKey=[language,small,careful,compare].join('/')
  const changedSettings=!!a&&!!trans.trim()&&!!readWith&&readWith!==recognitionKey
  const differences=useMemo(()=>alternative?reviewDifferences(trans,alternative):[],[trans,alternative])
+ const reviewAudio=useMemo(()=>a?src(a):undefined,[a])
  const useDraft=method==='regen'&&!!trans.trim()
  const expanded=language==='hi'&&useDraft?hindiInitials(trans):trans
  const mixed=useDraft&&/[A-Za-z]/.test(trans)&&/[अ-ह]/u.test(trans)
@@ -67,9 +69,10 @@ function App(){
   if(activeJob.current)void api('jobs/'+activeJob.current,undefined,'DELETE').catch(()=>{})
   activeJob.current=''
  }
- function reset(c?:Clip){
+ function reset(c?:Clip,keepDraft=false){
   if(browserNeural&&(busy||preparing))cancelSpeech()
-  current.current++;input(c);output(undefined);text('');setAlternative('');setPrevious('');setReadWith('')
+  current.current++;input(c);output(undefined)
+  if(!keepDraft){text('');setAlternative('');setOtherSource('');setPrevious('');setReadWith('')}
   seconds(0);err('');setWarning('');stage('')
  }
  async function prepareModel(){
@@ -87,16 +90,19 @@ function App(){
   }catch{if(v===prepVersion.current)setModelPrep('Model unavailable. Check your connection and retry.')}
   finally{if(v===prepVersion.current)setPreparing(false)}
  }
- async function convert(clip?:Clip,corrected?:string,reviewOnly=false){
+ async function convert(clip?:Clip,corrected?:string,reviewOnly=false,crossCheck=false){
   const token=++current.current
   if(preparing)return
   if(browserNeural&&method==='regen')setPrepReady(false)
   stage('Queued');err('');setWarning('');output(undefined);seconds(0)
   if(!corrected&&clip!==a)setAlternative('')
-  const retry=!!trans.trim()&&!corrected&&clip===a&&reviewOnly
-  const checkAgain=browserNeural&&retry&&!changedSettings&&!!readWith
+  if(crossCheck)setCacheNote('')
+  const retry=method==='regen'&&!!trans.trim()&&!corrected&&clip===a&&reviewOnly
+  const checkAgain=browserNeural&&retry&&!changedSettings&&!!readWith&&!crossCheck
+  const modelSmall=crossCheck?!small:small
+  const source=language==='en'?'English':modelSmall?'Hindi Small':'Compact Hindi'
   try{
-   const r=await api('audio/convert',{audio:clip?.audio,method,denoise:noise,save,language,transcript:corrected,careful,compare,recheck:checkAgain,small,reviewOnly,keepDuration:keepDuration&&method!=='dsp'})
+   const r=await api('audio/convert',{audio:clip?.audio,method,denoise:noise,save,language,transcript:corrected,careful,compare:compare&&!crossCheck,recheck:checkAgain,small:modelSmall,reviewOnly,keepDuration:keepDuration&&method!=='dsp'})
    if(current.current!==token){if(portable)void api('jobs/'+r.id,undefined,'DELETE');return}
    activeJob.current=r.id
    while(current.current===token){
@@ -104,28 +110,31 @@ function App(){
     if(token!==current.current)return
     const j=await api('jobs/'+r.id)
     if(token!==current.current)return
-    if(j.transcript&&!retry&&!corrected){text(j.transcript);setReadWith(recognitionKey)}
+    if(method==='regen'&&j.transcript&&!retry&&!corrected){text(j.transcript);setReadWith(recognitionKey)}
     if(j.stage==='Error'){void api('jobs/'+r.id,undefined,'DELETE').catch(()=>{});throw Error(j.error)}
     if(j.stage==='Done'){
      if(browserNeural&&method==='regen'){setModelPrep('');setPrepReady(false)}
      if(j.output)output({audio:j.output,name:'SwarAI-'+method+'.wav',seconds:(atob(j.output).length-44)/(2*j.rate),rate:j.rate})
      setWarning(j.warning||'')
-     if(checkAgain){
-      const differs=!!j.transcript&&j.transcript.trim()!==trans.trim()
-      setAlternative(differs?j.transcript:'')
-      setWarning([j.warning,differs?'Your draft is unchanged. Compare the other reading below.':'The readings match. Check names, numbers and negatives against the recording.'].filter(Boolean).join(' '))
-     }else if(!corrected){
+     if(retry&&browserNeural){
+      // A second recognizer may disagree even on a name or a single negative.
+      // Treat every new reading as a suggestion, including after settings changes.
+      const candidate=[j.transcript,j.alternative].find(v=>v?.trim()&&v.trim()!==trans.trim())
+      if(!crossCheck)setReadWith(recognitionKey)
+      setAlternative(candidate||'');setOtherSource(source)
+      setWarning([j.warning,candidate?'Your draft is unchanged. Compare the other reading below.':source+' agrees with this draft. Check names, numbers and negatives against the recording.'].filter(Boolean).join(' '))
+     }else if(method==='regen'&&!corrected){
       if(retry&&j.transcript&&j.transcript!==trans)setPrevious(trans)
       if(j.transcript)setReadWith(recognitionKey)
       text(j.transcript||(retry?trans:''))
-      setAlternative(j.alternative||'')
+      setOtherSource('');setAlternative(j.alternative||'')
      }
      seconds(j.seconds)
      if(j.output||reviewOnly)requestAnimationFrame(()=>token===current.current&&document.querySelector(j.output?'.output-panel':'.review-card')?.scrollIntoView({block:'nearest',behavior:'smooth'}))
      void api('jobs/'+r.id,undefined,'DELETE').catch(()=>{})
      break
     }
-    if(browserNeural&&/cached|recognizer ready|cache unavailable/i.test(j.stage))setCacheNote(j.stage)
+    if(browserNeural&&!crossCheck&&/cached|recognizer ready|cache unavailable/i.test(j.stage))setCacheNote(j.stage)
     stage(j.stage)
    }
   }catch(e){if(token===current.current)err(String(e).replace(/^(Error: )+/,'').replace('Initializing: TypeError: Failed to fetch dynamically imported module:', 'Voice runtime unavailable. Check internet access and retry.'))}finally{if(token===current.current){activeJob.current='';stage('')}}
@@ -135,7 +144,7 @@ function App(){
   if(m.startsWith('gpu:')){chooseLocal(m.slice(4));auto(false);return}
   chooseLocal('')
   if(method===m)return
-  reset(a);choose(m)
+  reset(a,true);choose(m)
  }
  function editTranscript(value:string){
   text(value);output(undefined);seconds(0);err('');setWarning('')
@@ -201,22 +210,25 @@ function App(){
  <div className="conversion-alerts">
 {error&&<div role="alert" className="alert-box">{error}{browserNeural&&method==='regen'&&<button className="btn mt-2" onClick={()=>select('dsp')}>Try instant enhancement (no download)</button>}</div>}
  {warning&&<div role="status" className="alert-box">{warning}</div>}</div>
- {showReview&&<section className="review-card"><div className="row wrap"><h2><BookOpen/>Review or generate transcript</h2><small className="pill">{trans.length.toLocaleString()} characters</small></div><p className="review-tip">{browserNeural&&readWith&&!changedSettings?'Wrong words? Select Recheck words, then listen and choose which changes to keep.':'Listen to the recording and correct the words below.'} For one Hindi voice, write English words in Devanagari too. Mixed scripts can switch voices.</p>{changedSettings&&<p role="status" className="alert-box">Your draft uses the previous settings. Transcribe again to apply the new settings, or generate from the current text below.</p>}
+ {showReview&&<section className="review-card"><div className="row wrap"><h2><BookOpen/>Review or generate transcript</h2><small className="pill">{trans.length.toLocaleString()} characters</small></div><p className="review-tip">{browserNeural&&readWith&&!changedSettings?'Listen and edit below. Recheck words keeps your draft.':'Listen to the recording and correct the words below.'} For one Hindi voice, write English words in Devanagari too. Mixed scripts can switch voices.</p>{changedSettings&&<p role="status" className="alert-box">Your settings changed. Transcribe again to compare without replacing your draft, or generate from the text below.</p>}
+ {reviewAudio&&trans.trim()&&<audio className="w-full mt-2" controls preload="metadata" aria-label="Replay recording while reviewing" src={reviewAudio} onPlay={e=>document.querySelectorAll('audio').forEach(a=>{if(a!==e.currentTarget)a.pause()})}/>}
  <textarea spellCheck={false} lang={language} aria-label="Editable transcript"  rows={3} disabled={!!busy} value={trans} onChange={e=>editTranscript(e.target.value)} placeholder={language==='hi'?'Enter Hindi text in Devanagari':'Enter English text'} className="w-full border rounded p-3 mt-3"/>
  {expanded!==trans&&<details className="review-details"><summary>Preview initials in Hindi</summary>
  <p lang="hi" className="break-words">{expanded}</p>
  <button className="btn" disabled={!!busy} onClick={()=>{setPrevious(trans);editTranscript(expanded)}}>Use Hindi letter names</button></details>}
  {mixed&&<p role="status" className="alert-box">Hindi and English use different voices. Write English names in Devanagari for a consistent Hindi voice.</p>}
  {trans.trim()&&<div className="row wrap mt-2"><small>{trans.trim().split(/\s+/u).length} words · Numbers are read digit by digit</small><a className="link" download="SwarAI-transcript.txt" href={'data:text/plain;charset=utf-8,'+encodeURIComponent(trans)}>Save transcript</a></div>}
- {alternative&&!changedSettings&&<div className="alternative"><small>Other reading</small><p>{alternative}</p>
+ {alternative&&!changedSettings&&<div className="alternative"><small>Other reading{otherSource&&' · '+otherSource}</small><p>{alternative}</p>
  {differences.length>0&&<div className="word-check">
  <strong>Check these words</strong><small>Listen first. Tap a change to apply just that part.</small>
  <p lang={language}>{differences.map((d,i)=><span key={i}>{trans.slice(i?differences[i-1].end:0,d.start)}<mark>{d.from||'＋'}</mark></span>)}{trans.slice(differences.at(-1)!.end)}</p>
  <div className="row wrap">{differences.map((d,i)=><button type="button" key={i} className="btn" disabled={!!busy} onClick={()=>{setPrevious(trans);editTranscript(acceptDifference(trans,d))}}>
  {d.from&&d.to?d.from+' → '+d.to:d.from?'Remove “'+d.from+'”':'Add “'+d.to+'”'}</button>)}</div>
- </div>}<button className="link" disabled={!!busy} onClick={()=>{setPrevious(trans);setAlternative(trans);editTranscript(alternative)}}>Swap readings</button></div>}
+ </div>}<button className="link" disabled={!!busy} onClick={()=>{setPrevious(trans);setAlternative(trans);setOtherSource('Previous draft');editTranscript(alternative)}}>Swap readings</button></div>}
  {previous&&previous!==trans&&<button className="link" disabled={!!busy} onClick={()=>{editTranscript(previous);setPrevious(trans)}}>Restore previous text</button>}
- <div className="row wrap"><button className="btn" disabled={!!busy||preparing||!a} onClick={()=>convert(a,undefined,true)}>{trans?(changedSettings?'Apply settings and review':browserNeural&&readWith?'Recheck words':'Transcribe again'):'Transcribe only'}</button><button className="btn primary" disabled={!!busy||preparing||!trans.trim()} onClick={()=>convert(a,trans)}>Generate from transcript</button></div><details className="review-details"><summary>How AI voice regeneration works</summary><p>Whisper ASR + MMS neural TTS. A new voice is synthesized; original speaker identity is not preserved. For a consistent Hindi TTS voice, keep the transcript in Devanagari, including Hindi spellings of English words. Academic/non-commercial research only. Audio stays on your device. {portable?'Review all words, especially mixed-language phrases.':'Local recognition is Hindi-focused; reviewed Hindi and English text uses respective voices.'} Adaptive recognition analyzes the whole clip first and retries uncertain results; the fast mode uses a single pass. Always review uncertain words. Compare mode checks a second full reading with different preprocessing. Agreement cannot verify every word. The complete transcript stays editable and synthesis has a separate 4,000-character interactive budget.</p></details></section>}
+ <div className="row wrap"><button className="btn" disabled={!!busy||preparing||!a} onClick={()=>convert(a,undefined,true)}>{trans?(changedSettings?'Apply settings and review':browserNeural&&readWith?'Recheck words':'Transcribe again'):'Transcribe only'}</button>
+ {browserNeural&&language==='hi'&&a&&readWith&&!changedSettings&&trans.trim()&&<button type="button" className="btn" disabled={!!busy||preparing} onClick={()=>convert(a,undefined,true,true)} title="Downloads the other model on first use. Your draft is kept.">Check with {small?'Compact · 78 MiB':'Hindi Small · 181 MiB'}</button>}
+ <button className="btn primary" disabled={!!busy||preparing||!trans.trim()} onClick={()=>convert(a,trans)}>Generate from transcript</button></div><details className="review-details"><summary>How AI voice regeneration works</summary><p>Whisper ASR + MMS neural TTS. A new voice is synthesized; original speaker identity is not preserved. For a consistent Hindi TTS voice, keep the transcript in Devanagari, including Hindi spellings of English words. Academic/non-commercial research only. Audio stays on your device. {portable?'Review all words, especially mixed-language phrases.':'Local recognition is Hindi-focused; reviewed Hindi and English text uses respective voices.'} Adaptive recognition analyzes the whole clip first and retries uncertain results; the fast mode uses a single pass. Always review uncertain words. Compare mode checks a second full reading with different preprocessing. Agreement cannot verify every word. The complete transcript stays editable and synthesis has a separate 4,000-character interactive budget.</p></details></section>}
  </div>
  {hostedModes&&<div className="install-note"><div className="install-icon"><ArrowUpRight/></div><div><b>Keep SwarAI on your phone</b><small>Choose Install app or Add to Home Screen from your browser menu. Instant mode works offline after the app assets are cached; AI needs first-use model data.</small></div><span className="pill good">Optional install</span></div>}
  {(browserNeural||!portable)&&<section className="workspace-card optional-workspace"><details open={!portable}><summary><div><div className="eyebrow">OPTIONAL RESEARCH LAB</div><h2><Activity/>{portable?'Laptop GPU methods':'GPU method library'}</h2><small>{portable?'Not required for the two browser modes above.':'Local CUDA research experiments'}</small></div><span className="summary-chevron" aria-hidden>⌄</span></summary><div className="row wrap"><div><div className="eyebrow">TRAINED RESEARCH MODELS</div><h2><Activity/>{browserNeural?'GPU method library':'Local GPU workspace'}</h2></div><span className={'pill '+(!portable&&groups.residual.length===3?'good':'')}>{portable?'Optional laptop lab':groups.residual.length+'/3 ready'}</span></div><p>{browserNeural?'The optional trained research pilots run in a private laptop workspace; no browser audio is transferred.':'Device: '+(status?.device||'Connecting')}. Synthetic-pair benchmark only; authentic whisper accuracy is not yet validated.</p>{devicePhone&&<p className="alert-box">Phone users can use both on-device modes above without a laptop. Only these optional GPU experiments require a running laptop backend. <a className="link" href="https://github.com/shivamkr03-s/Convert-Whisper-to-Voice/blob/main/docs/MobileGPUCompanion.md" target="_blank" rel="noopener noreferrer">Private phone GPU companion setup</a></p>}{localMissing&&<p role="status">Requested method is not installed. Run Setup-Research-Pilot.bat, then refresh.</p>}<div className="gpu-grid">{pilotBenchmark.map(item=>{const k=item.key,ready=!!status?.models[k],value=portable?item.wer:gpuMetrics[k]?.WER;return <article key={k} className={'gpu-card '+(chosenGPU===k?'selected':'')}><Activity className="gpu-icon"/><small className="tag">{portable?'Trained pilot':ready?'Ready · synthetic pilot':'Setup required'}</small><h3>{item.name}</h3><div className="gpu-stats"><div><small>Synthetic WER ↓</small><b>{value!=null?(100*value).toFixed(2)+'%':'—'}</b></div><small>Epoch {item.epoch}</small></div>{portable?(devicePhone?<a className="btn" href="https://github.com/shivamkr03-s/Convert-Whisper-to-Voice/blob/main/docs/MobileGPUCompanion.md" target="_blank" rel="noopener noreferrer">Optional setup guide <ArrowUpRight/></a>:<a className="btn" href={localMethodUrl(k)} target="_blank" rel="noopener noreferrer">Open local GPU workspace <ArrowUpRight/></a>):<button className="btn" disabled={!!busy||!ready} onClick={()=>select(k)}>{chosenGPU===k?'Selected':'Use method'}</button>}</article>})}</div><div className="row wrap mt-3">{portable?<a className="link" href="https://github.com/shivamkr03-s/Convert-Whisper-to-Voice/tree/main/research_checkpoints" target="_blank" rel="noopener noreferrer">Model downloads and installation instructions <ArrowUpRight/></a>:<><button className="btn" onClick={()=>void refreshStatus()}>Refresh model status</button><small>Real-pair models: {groups.real.length}/3 verified</small></>}</div></details></section>}

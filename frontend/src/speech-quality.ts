@@ -88,7 +88,7 @@ export function recognitionWarning(samples:Float32Array,segments:RecognizedSegme
  if(!text)return 'No words recognized. Try a clearer recording or enter a transcript.'
  const loop=suspiciousTranscript(text)
  if(loop)return loop
- if(unsupportedSpeech(text)||!/[A-Za-z\u0900-\u097f]/u.test(text))return 'The recognizer returned unsupported script or non-speech text. Review before generation.'
+ if(unsupportedSpeech(text)||!/[A-Za-z0-9अ-ह०-९]/u.test(text))return 'The recognizer returned unsupported script or non-speech text. Review before generation.'
  const active=activeSpeech(samples).filter(f=>f.active)
  const seconds=active.length*.02
  const words=text.match(/[\p{L}\p{M}\p{N}]+/gu)||[]
@@ -183,7 +183,7 @@ export async function recognizeSpeech(samples:Float32Array,decode:RecognitionDec
  return {text:chooseRetry?retryText:firstText,alternative,missing:chooseRetry?missing:[],warning:reviewNote,parts:1+spans.length}
 }
 function transcriptKey(text:string){
- return text.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim()
+ return reviewWords(text).map(w=>w.key).join(' ')
 }
 export function splitText(text:string,limit=140){
  const words=text.trim().split(/\s+/u).filter(Boolean),out:string[]=[]
@@ -415,10 +415,12 @@ export function hindiInitials(text:string){
 
 // Align word spans without editing the user's text. Compare normalized keys
 // only. Keep offsets into the original so accepting one change is reversible.
-export function reviewDifferences(draft:string,other:string){
- const words=(s:string)=>Array.from(s.matchAll(/[\p{L}\p{M}\p{N}]+(?:['’.-][\p{L}\p{M}\p{N}]+)*/gu),
+function reviewWords(s:string){
+ return Array.from(s.matchAll(/[\p{L}\p{M}\p{N}]+(?:['’.-][\p{L}\p{M}\p{N}]+)*/gu),
   m=>({key:m[0].normalize('NFC').toLowerCase(),start:m.index!,end:m.index!+m[0].length}))
- const a=words(draft),b=words(other)
+}
+export function reviewDifferences(draft:string,other:string){
+ const a=reviewWords(draft),b=reviewWords(other)
  const out:{start:number,end:number,from:string,to:string}[]=[]
  // A 30 s recognition result fits easily. Fall back to the full alternative
  // for manually pasted documents instead of allocating an unlimited table.
