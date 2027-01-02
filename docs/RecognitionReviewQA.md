@@ -48,3 +48,11 @@ The new filter passed all eight unmodified pseudo-whispers and eight correspondi
 A listening spot check found the English sentence intelligible through its last word. The bilingual clip had an audible voice change and the Hindi name was less distinct. Use the editable transcript and verify names by ear. These two examples do not establish listener accuracy.
 
 The owner's failing recording, a consented real Hindi whisper test set, physical phones, CUDA, and a reliable peak-memory measurement were unavailable. No private recordings, generated audio or model weights are part of this change.
+
+## Additional controls and Hindi Small cache fix
+
+The same eight source rows were also decoded with Compact Hindi under two controls. All 16 control transcripts were identical before and after the change. The unmodified synthetic pseudo-whispers had 30 word edits (27.52% WER) and 102 character edits (19.43% CER). Ordinary Hindi speech had 17 word edits (15.60% WER) and 28 character edits (5.33% CER). The separate English TTS round trip returned all nine reference words on one sentence. No held-out speaker or real-whisper claim follows from these controls.
+
+The first Hindi Small comparison stalled for over nine minutes at the last status shown during verification and persistent storage. The same stall reproduced with Small selected directly. The new worker verifies the pinned digest, then streams the model to a dedicated browser cache in 1 MiB chunks. Cache reads and writes have finite waits. A blocked store can no longer prevent using the verified model in this session. A first-use download may be needed again after this storage change. The regression suite covers blocked storage, rejected writes and byte preservation.
+
+Once Small could finish decoding, its first word on one clip contained malformed UTF-16. Swapping it into the editor caused the transcript download link to throw a URI error. The editor now marks damaged tokens with […] and requires correction before speech synthesis. Text export also handles malformed pasted text. Tests cover the invalid token, surrounding Devanagari words and digits, valid supplementary characters, a single-word correction and safe download encoding. In a simulated browser response, restoring the prior draft re-enabled generation.

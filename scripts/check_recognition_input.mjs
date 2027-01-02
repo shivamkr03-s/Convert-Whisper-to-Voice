@@ -43,3 +43,28 @@ const changes=reviewDifferences(...drafts)
 assert.equal(changes.length,1)
 assert.equal(acceptDifference(drafts[0],changes[0]),drafts[1])
 console.log('Stereo polarity, stable hum, quiet tails, noise rejection and numeric draft comparison passed')
+
+const {cacheAttempt,modelResponse}=await import('../frontend/src/recognizer-cache.ts')
+assert.equal(await cacheAttempt(async()=>{throw Error('storage disabled')}),undefined)
+assert.equal(await cacheAttempt(()=>new Promise(()=>{}),15),undefined)
+assert.equal(await cacheAttempt(async()=>true),true)
+const weights=new Uint8Array(2*1024*1024+55)
+weights[0]=52;weights[1048576]=221;weights[weights.length-1]=9
+const response=modelResponse(weights)
+assert.equal(Number(response.headers.get('Content-Length')),weights.length)
+assert.deepEqual(new Uint8Array(await response.arrayBuffer()),weights)
+console.log('Cache timeout, rejection and byte-preserving streamed model storage passed')
+
+const {markUnreadable,transcriptDownload,unsupportedSpeech}=await import('../frontend/src/speech-quality.ts')
+const bad='\ud800\ud800\u{6092e}ारे यहाँ नहीं १५'
+const marked='[…] यहाँ नहीं १५'
+assert.equal(markUnreadable(bad),marked)
+assert.equal(markUnreadable('फ़ोन ५ 📱 नहीं'), 'फ़ोन ५ 📱 नहीं')
+assert.equal(unsupportedSpeech(marked),true)
+assert.doesNotThrow(()=>transcriptDownload(bad))
+assert.ok(decodeURIComponent(transcriptDownload('फ़ोन 📱')).endsWith('फ़ोन 📱'))
+const reported=await recognizeSpeech(voice,async()=>[{text:bad}],false,undefined,{raw:voice,language:'hi'})
+assert.equal(reported.text,marked)
+assert.match(reported.warning,/fill in/)
+assert.equal(acceptDifference(marked,reviewDifferences(marked,'हमारे यहाँ नहीं १५')[0]),'हमारे यहाँ नहीं १५')
+console.log('Invalid decoder tokens are marked, downloadable and correctable without guessing')

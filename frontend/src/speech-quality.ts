@@ -72,20 +72,30 @@ function activeSpeech(x:Float32Array){
  const threshold=Math.max(.00006,Math.min(p90*.20,Math.max(p90*.05,floor*1.8)))
  return frames.map((v,i)=>({active:v>threshold,time:(i+.5)*hop/RATE}))
 }
+// A decoder can emit incomplete Unicode at a token boundary. Mark the
+// affected token explicitly and retain surrounding words for human review.
+export function markUnreadable(text:string){
+ return text.replace(/\S+/gu,word=>/[\uFFFD\p{Cs}\p{Co}\p{Cn}\p{Cc}]/u.test(word)?'[…]':word)
+}
+export function transcriptDownload(text:string){
+ // Lone UTF-16 surrogates in pasted text must never throw during React render.
+ return 'data:text/plain;charset=utf-8,'+encodeURIComponent(text.replace(/\p{Cs}/gu,'\uFFFD'))
+}
 function segmentText(segments:RecognizedSegment[]){
  // Whisper can emit these explicit non-speech markers; never pass them into TTS.
  // Match bracketed whole segments only, so real spoken content is retained.
- return segments.map(s=>({...s,text:s.text
+ return segments.map(s=>({...s,text:markUnreadable(s.text)
   .replace(/<\|(?:startoftranscript|endoftext|hi|en|transcribe|notimestamps|nospeech|\d+\.\d+)\|>/giu,' ')
   .replace(/\[(?:BLANK_AUDIO|NO_SPEECH)\]/giu,' ')
   .replace(/\s+/gu,' ').trim()})).filter(s=>s.text&&!/^\s*[\[(]\s*(?:blank_audio|no speech|silence|music|applause|inaudible|noise|unintelligible)\s*[\])]\s*$/iu.test(s.text))
 }
 export function unsupportedSpeech(text:string){
- return /\uFFFD/u.test(text)||/[\p{L}\p{M}]/u.test(text.replace(/[A-Za-z\u0900-\u097f]/gu,''))
+ return text.includes('[…]')||/[\uFFFD\p{Cs}]/u.test(text)||/[\p{L}\p{M}]/u.test(text.replace(/[A-Za-z\u0900-\u097f]/gu,''))
 }
 export function recognitionWarning(samples:Float32Array,segments:RecognizedSegment[]){
  const retained=segmentText(segments),text=retained.map(s=>s.text).join(' ').trim()
  if(!text)return 'No words recognized. Try a clearer recording or enter a transcript.'
+ if(text.includes('[…]'))return 'Unclear characters marked […]. Listen and fill in the word before generating.'
  const loop=suspiciousTranscript(text)
  if(loop)return loop
  if(unsupportedSpeech(text)||!/[A-Za-z0-9अ-ह०-९]/u.test(text))return 'The recognizer returned unsupported script or non-speech text. Review before generation.'
@@ -416,7 +426,7 @@ export function hindiInitials(text:string){
 // Align word spans without editing the user's text. Compare normalized keys
 // only. Keep offsets into the original so accepting one change is reversible.
 function reviewWords(s:string){
- return Array.from(s.matchAll(/[\p{L}\p{M}\p{N}]+(?:['’.-][\p{L}\p{M}\p{N}]+)*/gu),
+ return Array.from(s.matchAll(/\[…\]|[\p{L}\p{M}\p{N}]+(?:['’.-][\p{L}\p{M}\p{N}]+)*/gu),
   m=>({key:m[0].normalize('NFC').toLowerCase(),start:m.index!,end:m.index!+m[0].length}))
 }
 export function reviewDifferences(draft:string,other:string){

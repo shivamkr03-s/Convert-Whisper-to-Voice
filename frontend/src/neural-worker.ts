@@ -1,3 +1,4 @@
+import {cacheAttempt,modelResponse} from './recognizer-cache'
 import {verifiedBytes} from './verified-weights'
 import {recognizeSpeech,conditionHindiWhisper,splitText,joinSpeechParts} from './speech-quality'
 // A single resident model worker is reused for repeated same-stage conversions.
@@ -20,7 +21,12 @@ async function loadRecognizer(manager:any,send:(stage:string)=>void,small:boolea
   return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')===digest
  }
  send('Checking recognizer cache')
- const cached=await manager.getCachedModelByUrl(url).catch(()=>undefined)
+ const store=small?await cacheAttempt(()=>self.caches.open('swarai-large-asr-v1')):undefined
+ const cached=await cacheAttempt<Uint8Array|undefined>(async()=>{
+  if(!small)return manager.getCachedModelByUrl(url)
+  const hit=await store?.match(url)
+  if(hit&&Number(hit.headers.get('Content-Length'))===bytes)return new Uint8Array(await hit.arrayBuffer())
+ })
  if(cached?.length===bytes&&await valid(cached)){send('Using cached '+label+' recognizer');return cached}
  send('Downloading '+label+' recognizer ('+size+' MiB, first use)')
  const response=await fetch(url)
@@ -39,7 +45,15 @@ async function loadRecognizer(manager:any,send:(stage:string)=>void,small:boolea
  if(offset!==model.length)throw Error('Recognizer download incomplete; retry on a stable connection')
  send('Verifying '+label+' recognizer')
  if(!await valid(model))throw Error('Recognizer integrity check failed')
- try{await manager.saveModelToCacheByUrl(url,model);send(label+' recognizer ready · cache write requested')}catch{send('Model loaded; browser cache unavailable. This session can still use it.')}
+ send('Saving verified '+label+' recognizer')
+ const saved=await cacheAttempt(async()=>{
+  if(small){
+   if(!store)return false
+   await store.put(url,modelResponse(model))
+  }else await manager.saveModelToCacheByUrl(url,model)
+  return true
+ })
+ send(saved?label+' recognizer ready · '+(small?'cached':'cache write requested'):'Model loaded; browser cache unavailable. This session can still use it.')
  return model
 }
 const models={
